@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Activity, AlertTriangle, ArrowUpRight, Bell, Boxes, Building2, ChevronDown, Clock3, Crosshair, LayoutDashboard, MapPinned, Radio, ShieldCheck, Siren, Users, Warehouse } from "lucide-react";
+import { Activity, AlertTriangle, ArrowUpRight, Boxes, Building2, ChevronDown, Clock3, Crosshair, LayoutDashboard, MapPinned, Radio, ShieldCheck, Siren, Users, Warehouse } from "lucide-react";
 import { useAuth } from "./auth/AuthGate";
 import { OrganizationAccess } from "./organization/OrganizationAccess";
 import { IncidentManagement } from "./incidents/IncidentManagement";
@@ -8,6 +8,7 @@ import { ResponseCoordination } from "./coordination/ResponseCoordination";
 import { InventoryManagement } from "./inventory/InventoryManagement";
 import { ShelterManagement } from "./shelters/ShelterManagement";
 import { AidManagement } from "./aid/AidManagement";
+import { NotificationCenter } from "./notifications/NotificationCenter";
 
 const metrics = [
   { label: "Active incidents", value: "24", delta: "+6 today", icon: Siren, tone: "red" },
@@ -45,7 +46,7 @@ export default function App() {
       <div className="sidebar-bottom"><div className="secure"><ShieldCheck/><div><b>Secure workspace</b><small>Access protected</small></div></div><div className="profile"><div className="avatar">{session?.user.name?.slice(0, 2).toUpperCase() ?? "RG"}</div><div><b>{session?.user.name ?? "Team member"}</b><small>{session?.organization.role ?? "Member"}</small></div></div></div>
     </aside>
     <main className="main">
-      <header className="topbar"><div>Operations <span>/</span> {view === "overview" ? "Command overview" : view === "map" ? "Geospatial command center" : view === "incidents" ? "Incident management" : view === "coordination" ? "Response coordination" : view === "inventory" ? "Inventory & warehouses" : view === "shelters" ? "Shelters & evacuation" : view === "aid" ? "Humanitarian aid" : "Organization & access"}</div><div className="top-actions"><span className="live"><i/> DEMO WORKSPACE</span><Bell/><button className="logout-button" onClick={logout}>Sign out</button><div className="avatar">{session?.user.name?.slice(0, 2).toUpperCase() ?? "RG"}</div></div></header>
+      <header className="topbar"><div>Operations <span>/</span> {view === "overview" ? "Command overview" : view === "map" ? "Geospatial command center" : view === "incidents" ? "Incident management" : view === "coordination" ? "Response coordination" : view === "inventory" ? "Inventory & warehouses" : view === "shelters" ? "Shelters & evacuation" : view === "aid" ? "Humanitarian aid" : "Organization & access"}</div><div className="top-actions"><span className="live"><i/> DEMO WORKSPACE</span><NotificationCenter accessToken={session?.accessToken ?? ""} onNavigate={(resourceType) => setView(resourceType === "incident" ? "incidents" : "aid")}/><button className="logout-button" onClick={logout}>Sign out</button><div className="avatar">{session?.user.name?.slice(0, 2).toUpperCase() ?? "RG"}</div></div></header>
       {view === "map" ? <GeospatialCommand onBack={() => setView("overview")} onOpenIncident={(id) => { setIncidentToOpen(id); setView("incidents"); }}/> : view === "incidents" ? <IncidentManagement initialIncidentId={incidentToOpen} onBack={() => setView("overview")}/> : view === "organization" ? <OrganizationAccess onBack={() => setView("overview")}/> : view === "coordination" ? <ResponseCoordination onBack={() => setView("overview")}/> : view === "inventory" ? <InventoryManagement onBack={() => setView("overview")}/> : view === "shelters" ? <ShelterManagement onBack={() => setView("overview")}/> : view === "aid" ? <AidManagement onBack={() => setView("overview")}/> : <section className="content">
         <div className="heading"><div><div className="eyebrow"><Radio size={14}/> EMERGENCY OPERATIONS CENTER</div><h1>Command overview</h1><p>Monitor incidents, coordinate response teams, and manage critical resources.</p></div><button className="date-button"><Clock3 size={16}/> Operational snapshot <ChevronDown size={14}/></button></div>
         <div className="notice"><AlertTriangle/><div><b>Demonstration environment</b><span>All dashboard indicators are illustrative and are not connected to live emergency systems.</span></div></div>
