@@ -11,6 +11,7 @@ import { authRouter } from "./routes/auth.js";
 import { organizationsRouter } from "./routes/organizations.js";
 import { incidentsRouter } from "./routes/incidents.js";
 import { coordinationRouter } from "./routes/coordination.js";
+import { inventoryRouter } from "./routes/inventory.js";
 import { errorHandler, notFound } from "./middleware/errors.js";
 
 export const app = express();
@@ -29,5 +30,6 @@ app.use("/api/auth", authRouter);
 app.use("/api/organizations", organizationsRouter);
 app.use("/api/incidents", incidentsRouter);
 app.use("/api/coordination", coordinationRouter);
+app.use("/api/inventory", inventoryRouter);
 app.use(notFound);
 app.use(errorHandler);
