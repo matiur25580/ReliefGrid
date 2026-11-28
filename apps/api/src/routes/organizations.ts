@@ -67,7 +67,10 @@ organizationsRouter.get("/members", requirePermission("members:read"), asyncHand
 
   if (search) {
     const escaped = search.replace(/[.*+?^\${}()|[\]\\]/g, "\\$&");
+    const tenantMemberships = await Membership.find({ organizationId: req.auth!.organizationId }).select("userId").lean();
+    const tenantUserIds = tenantMemberships.map((membership) => membership.userId);
     const matchingUsers = await User.find({
+      _id: { $in: tenantUserIds },
       $or: [{ name: { $regex: escaped, $options: "i" } }, { email: { $regex: escaped, $options: "i" } }],
     }).select("_id").lean();
     filter.userId = { $in: matchingUsers.map((user) => user._id) };
