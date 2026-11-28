@@ -14,9 +14,17 @@ const loginSchema = z.object({ email: z.string().email(), password: z.string().m
 const refreshCookie = "rg_refresh";
 const cookieOptions = () => ({ httpOnly: true, secure: env.NODE_ENV === "production", sameSite: "strict" as const, path: "/api/auth", maxAge: 30 * 24 * 60 * 60 * 1000 });
 
-const metadata = (req: Express.Request) => ({ userAgent: req.get("user-agent")?.slice(0, 500), ipAddress: req.ip });
-const setSessionCookie = (res: Express.Response, token: string) => res.cookie(refreshCookie, token, cookieOptions());
-const clearSessionCookie = (res: Express.Response) => res.clearCookie(refreshCookie, { httpOnly: true, secure: env.NODE_ENV === "production", sameSite: "strict", path: "/api/auth" });
+type RequestMetadata = { get?: (name: string) => string | undefined; ip?: string };
+type CookieResponse = {
+  cookie: (name: string, value: string, options: ReturnType<typeof cookieOptions>) => unknown;
+  clearCookie: (name: string, options: object) => unknown;
+};
+const metadata = (req: unknown) => {
+  const request = req as RequestMetadata;
+  return { userAgent: request.get?.("user-agent")?.slice(0, 500), ipAddress: request.ip };
+};
+const setSessionCookie = (res: unknown, token: string) => (res as CookieResponse).cookie(refreshCookie, token, cookieOptions());
+const clearSessionCookie = (res: unknown) => (res as CookieResponse).clearCookie(refreshCookie, { httpOnly: true, secure: env.NODE_ENV === "production", sameSite: "strict", path: "/api/auth" });
 const publicSession = ({ refreshToken: _refreshToken, ...session }: Awaited<ReturnType<typeof login>>) => session;
 
 authRouter.post("/register", asyncHandler(async (req, res) => {
