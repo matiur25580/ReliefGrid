@@ -194,11 +194,24 @@ aidRouter.post("/:requestId/distributions", requirePermission("aid:distribute"),
     distributed: projected.filter(distribution => distribution.lineId === String(item._id)).reduce((sum, distribution) => sum + distribution.quantity, 0),
   }));
   const nextStatus = calculateAidStatus(totals);
-  const updated = await AidRequest.findOneAndUpdate(
-    { _id: current._id, organizationId, __v: current.get("__v"), status: current.status },
-    { $push: { distributions: event }, $set: { status: nextStatus }, $inc: { __v: 1 } },
-    { new: true, runValidators: true },
-  );
+  let updated;
+  try {
+    updated = await AidRequest.findOneAndUpdate(
+      { _id: current._id, organizationId, __v: current.get("__v"), status: current.status },
+      {
+        $push: {
+          distributions: event,
+          history: { eventId: randomUUID(), fromStatus: current.status, toStatus: nextStatus, note: "Distribution recorded: " + parsed.data.quantity + " " + line.unit, actorMembershipId: req.auth!.membershipId, occurredAt: now },
+        },
+        $set: { status: nextStatus },
+        $inc: { __v: 1 },
+      },
+      { new: true, runValidators: true },
+    );
+  } catch (error) {
+    if ((error as { code?: number }).code === 11000) throw new HttpError(409, "INVENTORY_MOVEMENT_ALREADY_LINKED", "This inventory movement reference has already been claimed by another aid request.");
+    throw error;
+  }
   if (!updated) throw new HttpError(409, "AID_REQUEST_CHANGED", "The request changed while this distribution was being recorded. Refresh and retry.");
   res.status(201).json({ data: { request: updated, distribution: event } });
 }));
