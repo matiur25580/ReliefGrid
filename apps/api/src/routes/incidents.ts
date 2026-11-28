@@ -5,6 +5,8 @@ import { z } from "zod";
 
 import { authenticate } from "../middleware/authenticate.js";
 import { Incident, incidentCategories, incidentSeverities, incidentStatuses, type IncidentStatus } from "../models/Incident.js";
+import { OfflineSubmission } from "../models/OfflineSubmission.js";
+import { fingerprintSubmission, isValidIdempotencyKey } from "../services/submission-idempotency.js";
 import { Membership } from "../models/Membership.js";
 import { requirePermission } from "../security/permissions.js";
 import { assertAssignmentAllowed, assertAssignmentBeforeDispatch, assertIncidentTransition } from "../services/incident-lifecycle.js";
@@ -87,17 +89,49 @@ incidentsRouter.get("/", requirePermission("incidents:read"), asyncHandler(async
 incidentsRouter.post("/", requirePermission("incidents:write"), asyncHandler(async (req, res) => {
   const parsed = createSchema.safeParse(req.body);
   if (!parsed.success) throw new HttpError(400, "VALIDATION_ERROR", parsed.error.issues[0]?.message ?? "Incident details are invalid.");
-  const now = new Date();
-  const incident = await Incident.create({
-    ...parsed.data,
-    organizationId: req.auth!.organizationId,
-    incidentNumber: "RG-" + now.toISOString().slice(0, 10).replace(/-/g, "") + "-" + randomUUID().slice(0, 8).toUpperCase(),
-    reportedBy: req.auth!.userId,
-    reportedAt: now,
-    status: "reported",
-    history: [historyEvent(req.auth!.userId, "created", "Incident reported")],
-  });
-  await publishOrganizationNotification({ organizationId: req.auth!.organizationId, actorMembershipId: req.auth!.membershipId, type: "incident_created", category: "incidents", title: "New incident reported", message: incident.incidentNumber + " · " + incident.title + " · " + incident.severity, resourceType: "incident", resourceId: String(incident._id) });
+
+  const organizationId = req.auth!.organizationId;
+  const idempotencyKey = req.header("Idempotency-Key");
+  let reservation: InstanceType<typeof OfflineSubmission> | null = null;
+  if (idempotencyKey !== undefined) {
+    if (!isValidIdempotencyKey(idempotencyKey)) throw new HttpError(400, "INVALID_IDEMPOTENCY_KEY", "The Idempotency-Key header must contain 16–128 safe characters.");
+    const payloadHash = fingerprintSubmission(parsed.data);
+    try {
+      reservation = await OfflineSubmission.create({ organizationId, idempotencyKey, payloadHash, status: "processing" });
+    } catch (error) {
+      if ((error as { code?: number }).code !== 11000) throw error;
+      const existing = await OfflineSubmission.findOne({ organizationId, idempotencyKey });
+      if (!existing || existing.payloadHash !== payloadHash) throw new HttpError(409, "IDEMPOTENCY_KEY_REUSED", "This submission key was already used for a different incident payload. Review the local draft before creating a new submission.");
+      if (existing.status === "completed" && existing.incidentId) {
+        const existingIncident = await Incident.findOne({ _id: existing.incidentId, organizationId });
+        if (!existingIncident) throw new HttpError(409, "IDEMPOTENCY_RESULT_UNAVAILABLE", "The original submission exists but its incident record is unavailable. Contact an administrator before retrying.");
+        res.status(200).json({ data: { incident: existingIncident }, replayed: true });
+        return;
+      }
+      throw new HttpError(409, "SUBMISSION_IN_PROGRESS", "An earlier request with this key is still being processed. Wait and retry the same draft.");
+    }
+  }
+
+  let incident;
+  try {
+    const now = new Date();
+    incident = await Incident.create({
+      ...parsed.data, organizationId,
+      incidentNumber: "RG-" + now.toISOString().slice(0, 10).replace(/-/g, "") + "-" + randomUUID().slice(0, 8).toUpperCase(),
+      reportedBy: req.auth!.userId, reportedAt: now, status: "reported",
+      history: [historyEvent(req.auth!.userId, "created", "Incident reported")],
+    });
+    if (reservation) {
+      reservation.status = "completed";
+      reservation.incidentId = incident._id;
+      reservation.completedAt = new Date();
+      await reservation.save();
+    }
+  } catch (error) {
+    if (reservation && !incident) await OfflineSubmission.deleteOne({ _id: reservation._id, status: "processing" });
+    throw error;
+  }
+  await publishOrganizationNotification({ organizationId, actorMembershipId: req.auth!.membershipId, type: "incident_created", category: "incidents", title: "New incident reported", message: incident.incidentNumber + " · " + incident.title + " · " + incident.severity, resourceType: "incident", resourceId: String(incident._id) });
   res.status(201).json({ data: { incident } });
 }));
 
