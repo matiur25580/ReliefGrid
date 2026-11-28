@@ -49,6 +49,6 @@ describe("operational recommendations", () => {
     expect(buildOperationalRecommendations({
       criticalIncidents: 0, unassignedHighPriority: 0, pendingUrgentAid: 0,
       lowStockItems: 0, shelterUtilizationPercent: 0, availableResources: 2, totalResources: 2,
-    })[0].key).toBe("routine-review");
+    })[0]?.key).toBe("routine-review");
   });
 });
