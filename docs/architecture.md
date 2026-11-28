@@ -1,5 +1,24 @@
 # Architecture
 
-Milestone 01 establishes a TypeScript-first MERN monorepo. `apps/web` contains the React/Vite command-center shell; `apps/api` contains the Express API, runtime environment validation, security middleware, structured request logging and health endpoints. MongoDB is the system of record; Redis is reserved for future caching, queues and distributed coordination.
+ReliefGrid is a TypeScript-first MERN monorepo. apps/web contains the React/Vite command-center and operational workspaces; apps/api contains the Express API, runtime environment validation, security middleware, structured request logging and domain routes. MongoDB is the system of record; Redis is reserved for future caching, queues and distributed coordination.
 
-Tenant context must be derived from verified server-side identity and membership, never trusted from a client-supplied organization identifier. Organization administration is implemented as a tenant-scoped API module: organization profile updates, searchable/paginated membership reads, and guarded role/status changes. The server derives the organization from the authenticated membership and never accepts a client-supplied tenant identifier. Domain incident modules will be introduced in later milestones. The current dashboard uses illustrative data only and is not connected to emergency services, verified hazard feeds, dispatch providers or live GIS data.
+## Tenant and identity boundary
+
+Tenant context is derived from the verified access token and active server-side membership. Domain routes never accept a client-supplied organization identifier as tenant authority. Every incident read, update, assignment and count is scoped by req.auth.organizationId. Assignees are validated as active memberships of that same organization.
+
+## Incident domain
+
+The incident aggregate stores classification, severity, workflow status, location metadata, reporter, optional assigned membership, lifecycle timestamps and an append-only history array. History events are pushed in the same MongoDB document update as the corresponding change, avoiding a two-document partial-write window. History entries are immutable at the schema-path level and there are no history mutation routes.
+
+Status changes use an explicit transition graph and an optimistic current-status predicate. Concurrent stale updates receive a conflict response rather than silently overwriting a newer state. Incident identifiers are generated with a date prefix and random suffix; a compound organization/identifier index enforces tenant-scoped uniqueness.
+
+## Authorization
+
+- incidents:read: owner, admin, dispatcher, field coordinator, analyst and viewer.
+- incidents:write: owner, admin, dispatcher and field coordinator.
+- incidents:assign: owner, admin and dispatcher.
+- Assignment targets must be active memberships in the authenticated organization.
+
+## Demonstration boundary
+
+The command dashboard and incident workflow are software demonstrations. They do not connect to emergency services, dispatch providers, verified hazard feeds or live GIS data. Do not use the application for real emergency coordination or enter sensitive personal or medical information.

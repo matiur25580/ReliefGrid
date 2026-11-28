@@ -5,14 +5,14 @@ import { HttpError } from "../utils/http.js";
 export type Permission =
   | "organization:read" | "organization:manage"
   | "members:read" | "members:manage"
-  | "incidents:read" | "incidents:write"
+  | "incidents:read" | "incidents:write" | "incidents:assign"
   | "resources:read" | "resources:write"
   | "audit:read";
 
 const rolePermissions: Record<MembershipRole, Permission[]> = {
-  owner: ["organization:read", "organization:manage", "members:read", "members:manage", "incidents:read", "incidents:write", "resources:read", "resources:write", "audit:read"],
-  admin: ["organization:read", "organization:manage", "members:read", "members:manage", "incidents:read", "incidents:write", "resources:read", "resources:write", "audit:read"],
-  dispatcher: ["organization:read", "members:read", "incidents:read", "incidents:write", "resources:read", "resources:write"],
+  owner: ["organization:read", "organization:manage", "members:read", "members:manage", "incidents:read", "incidents:write", "incidents:assign", "resources:read", "resources:write", "audit:read"],
+  admin: ["organization:read", "organization:manage", "members:read", "members:manage", "incidents:read", "incidents:write", "incidents:assign", "resources:read", "resources:write", "audit:read"],
+  dispatcher: ["organization:read", "members:read", "incidents:read", "incidents:write", "incidents:assign", "resources:read", "resources:write"],
   field_coordinator: ["organization:read", "incidents:read", "incidents:write", "resources:read", "resources:write"],
   analyst: ["organization:read", "members:read", "incidents:read", "resources:read", "audit:read"],
   viewer: ["organization:read", "incidents:read", "resources:read"],

@@ -9,6 +9,7 @@ import { logger } from "./config/logger.js";
 import { healthRouter } from "./routes/health.js";
 import { authRouter } from "./routes/auth.js";
 import { organizationsRouter } from "./routes/organizations.js";
+import { incidentsRouter } from "./routes/incidents.js";
 import { errorHandler, notFound } from "./middleware/errors.js";
 
 export const app = express();
@@ -25,5 +26,6 @@ app.get("/", (_req, res) => res.json({ name: "ReliefGrid API", version: "0.3.0",
 app.use("/api/health", healthRouter);
 app.use("/api/auth", authRouter);
 app.use("/api/organizations", organizationsRouter);
+app.use("/api/incidents", incidentsRouter);
 app.use(notFound);
 app.use(errorHandler);
