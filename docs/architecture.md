@@ -22,3 +22,7 @@ Status changes use an explicit transition graph and an optimistic current-status
 ## Demonstration boundary
 
 The command dashboard and incident workflow are software demonstrations. They do not connect to emergency services, dispatch providers, verified hazard feeds or live GIS data. Do not use the application for real emergency coordination or enter sensitive personal or medical information.
+
+## Geospatial command center
+
+The Milestone 05 workspace reuses the tenant-scoped incident list API and plots only user-entered latitude/longitude pairs. The browser receives the latest 100 records and applies presentation filters locally. No client-supplied organization identifier is used. This is a relative coordinate visualization without a basemap, geocoding, routing, live GPS, verified location provenance or external GIS provider; see `docs/geospatial-command-center.md` for operational limits.
