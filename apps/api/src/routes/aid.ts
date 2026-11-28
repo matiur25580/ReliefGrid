@@ -64,7 +64,9 @@ aidRouter.get("/", requirePermission("aid:read"), asyncHandler(async (req, res) 
     filter.$or = [{ requestNumber: { $regex: escaped, $options: "i" } }, { title: { $regex: escaped, $options: "i" } }, { "location.area": { $regex: escaped, $options: "i" } }];
   }
   const [items, total] = await Promise.all([
-    AidRequest.find(filter).sort({ createdAt: -1, _id: 1 }).skip((page - 1) * limit).limit(limit).lean(),
+    AidRequest.find(filter).sort({ createdAt: -1, _id: 1 }).skip((page - 1) * limit).limit(limit)
+      .populate({ path: "distributions.warehouseId", select: "code name" })
+      .populate({ path: "distributions.inventoryItemId", select: "sku name" }).lean(),
     AidRequest.countDocuments(filter),
   ]);
   const summary = await AidRequest.aggregate([
