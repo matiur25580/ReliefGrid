@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { Router } from "express";
-import { isValidObjectId } from "mongoose";
+import { isValidObjectId, Types } from "mongoose";
 import { z } from "zod";
 import { authenticate } from "../middleware/authenticate.js";
 import { Shelter, shelterStatuses, shelterTypes } from "../models/Shelter.js";
@@ -65,7 +65,7 @@ sheltersRouter.get("/", requirePermission("shelters:read"), asyncHandler(async (
     Shelter.countDocuments(filter),
   ]);
   const summary = await Shelter.aggregate([
-    { $match: { organizationId: req.auth!.organizationId } },
+    { $match: { organizationId: new Types.ObjectId(req.auth!.organizationId) } },
     { $group: { _id: null, shelters: { $sum: 1 }, capacity: { $sum: "$capacity" }, occupied: { $sum: "$occupied" }, open: { $sum: { $cond: [{ $eq: ["$status", "open"] }, 1, 0] } }, full: { $sum: { $cond: [{ $eq: ["$status", "full"] }, 1, 0] } } } },
   ]);
   res.json({ data: { items, pagination: { page, limit, total, pages: Math.ceil(total / limit) }, summary: summary[0] ?? { shelters: 0, capacity: 0, occupied: 0, open: 0, full: 0 } } });
