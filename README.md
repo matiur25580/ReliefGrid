@@ -24,7 +24,7 @@ ReliefGrid is a multi-organization operations platform concept for coordinating 
 - Server-validated tenant context, organization switching and centralized role permissions.
 - Authenticated organization summary API and permission tests.
 
-See [authentication and tenancy](docs/authentication-and-tenancy.md), [development guide](docs/development.md) and [architecture](docs/architecture.md).
+## Milestone 03 — Organization and access management\n- Tenant-scoped organization profile updates and member directory with search and pagination.\n- Role and membership status administration with owner-only privileged changes.\n- Self-edit prevention and last-active-owner safeguards.\n- Responsive organization access management workspace.\n\nSee [authentication and tenancy](docs/authentication-and-tenancy.md), [development guide](docs/development.md) and [architecture](docs/architecture.md).
 
 ## Roadmap
 1. Enterprise foundation.
