@@ -52,3 +52,13 @@ Milestone 09 adds an organization-scoped aid request register. Requests contain 
 A distribution is recorded only after a matching stock issue exists in the tenant's inventory ledger for the same item, active warehouse, exact quantity and movement reference. A unique organization-scoped index prevents one inventory movement reference from being claimed by multiple aid requests. The aid ledger does not itself decrement stock; the stock issue is the inventory source of truth and must be posted first. It does not prove physical handover or beneficiary receipt.
 
 The feature stores aggregate operational details only. Do not enter beneficiary names, phone numbers, identity documents or medical information. It is demonstration software and is not connected to real relief agencies or dispatch systems.
+
+## Collaboration and notifications
+
+Milestone 10 adds a persistent in-app notification inbox scoped to the authenticated organization and active membership. Notifications are fanned out to other active memberships in the same organization; the actor is excluded to avoid self-notification. Every inbox query and read-state mutation includes both the server-derived organization ID and the recipient membership ID. Clients cannot supply or override either value.
+
+Incident creation, assignment and lifecycle transitions publish activity updates. Aid request submission, review transitions and distribution records publish corresponding updates. Delivery fan-out respects each recipient membership's in-app master switch and incident / aid category preferences. Notification fan-out is best-effort and does not roll back an already-committed domain operation if inbox delivery fails; the API logs the delivery failure.
+
+The React inbox polls the authenticated API every 15 seconds, shows unread counts, supports individual and bulk read state, and navigates to the related incident or aid workspace. Preferences are stored on the user's organization membership, so settings remain distinct when a person belongs to multiple organizations. Existing memberships default to enabled preferences.
+
+This milestone is polling-based near-real-time in-app collaboration, not a WebSocket transport. Email, mobile push, SMS, external chat integrations and guaranteed durable delivery queues are not implemented. Notifications contain operational references and concise summaries only; no beneficiary or sensitive personal information is copied into notification payloads.
