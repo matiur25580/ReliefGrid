@@ -63,6 +63,14 @@ ReliefGrid is a multi-organization operations platform concept for coordinating 
 - Role-protected APIs and a responsive shelter operations workspace.
 - No individual evacuee records or sensitive personal/medical data are collected.
 
+### 09 — Humanitarian aid workflows
+- Tenant-scoped aid request intake with priority, location, incident association and catalog-linked supply lines.
+- Explicit review, approval, rejection and cancellation transitions with membership-attributed history.
+- Distribution ledger with line-level quantity bounds and verified links to prior inventory issue movements.
+- Role-based intake, review and distribution permissions with organization isolation.
+- Responsive aid request register, review controls and distribution workspace.
+- Aggregate operational data only; no beneficiary identities or sensitive personal records.
+
 ## Incident workflow
 
 reported → triaged → assigned → in_progress → resolved → closed
@@ -77,6 +85,7 @@ Permitted reassessment and cancellation transitions are documented in the incide
 - Development guide: docs/development.md
 - Inventory and warehouse operations: docs/inventory-warehouse-operations.md
 - Shelter and evacuation management: docs/shelter-evacuation-management.md
+- Humanitarian aid workflows: docs/humanitarian-aid-workflows.md
 
 ## Roadmap
 
