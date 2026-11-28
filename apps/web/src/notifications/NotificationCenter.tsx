@@ -6,6 +6,7 @@ type ResourceType = "incident" | "aid_request";
 type NotificationItem = {
   _id: string;
   type: string;
+  category: "incidents" | "aid";
   title: string;
   message: string;
   resourceType: ResourceType;
@@ -127,7 +128,7 @@ export function NotificationCenter({ accessToken, onNavigate }: { accessToken: s
           </div>
           <div className="notification-list">
             {loading && items.length === 0 ? <div className="notification-empty">Loading team activity…</div> : items.length === 0 ? <div className="notification-empty"><Inbox size={25}/><b>You're all caught up</b><span>New incident and aid workflow updates will appear here.</span></div> : items.map(item => <button key={item._id} className={"notification-item " + (item.readAt ? "" : "unread")} onClick={() => void markRead(item)}>
-              <i className={"notification-dot " + (item.category ?? item.type.startsWith("incident") ? "incident" : "aid")}/>
+              <i className={"notification-dot " + (item.category === "incidents" ? "incident" : "aid")}/>
               <span className="notification-copy"><b>{item.title}</b><small>{item.message}</small><time>{new Date(item.createdAt).toLocaleString()}</time></span>
               <ChevronRight size={15}/>
             </button>)}
