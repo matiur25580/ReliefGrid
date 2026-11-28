@@ -38,10 +38,10 @@ export function InventoryManagement({ onBack }: { onBack: () => void }) {
     try {
       const [w, i] = await Promise.all([api<List<WarehouseRecord>>("/api/inventory/warehouses"), api<{ data: { items: InventoryRecord[] } }>("/api/inventory/items?limit=100")]);
       setWarehouses(w.data.items); setItems(i.data.items);
-      if (!selectedItem && i.data.items[0]) setSelectedItem(i.data.items[0]._id);
+      setSelectedItem(current => current || i.data.items[0]?._id || "");
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to load inventory records."); }
     finally { setLoading(false); }
-  }, [api, session, selectedItem]);
+  }, [api, session]);
 
   const loadMovements = useCallback(async (id: string) => {
     if (!id) { setMovements([]); return; }
@@ -73,6 +73,7 @@ export function InventoryManagement({ onBack }: { onBack: () => void }) {
 
   const filtered = items.filter(record => (record.sku + " " + record.name).toLowerCase().includes(search.toLowerCase()));
   const warehouseName = (id?: string | null) => warehouses.find(w => w._id === id)?.name ?? "—";
+  const selectedRecord = items.find(record => record._id === selectedItem);
 
   return <section className="content inventory-page">
     <div className="heading"><div><div className="eyebrow"><Boxes size={14}/> SUPPLY OPERATIONS · TENANT SCOPED</div><h1>Inventory & warehouse operations</h1><p>Track stock balances, controlled movements and replenishment thresholds.</p></div><button className="subtle-button" onClick={onBack}><ArrowLeft size={15}/> Back to overview</button></div>
@@ -138,6 +139,9 @@ export function InventoryManagement({ onBack }: { onBack: () => void }) {
               <label className="incident-wide">Notes<input maxLength={500} value={movement.notes} onChange={e => setMovement({ ...movement, notes: e.target.value })} placeholder="Optional movement context"/></label>
             </div><button className="primary-button" type="submit" disabled={!selectedItem || warehouses.length === 0}>Post movement</button>
           </form>
+          <article className="access-card inventory-list"><div className="access-card-title"><div className="access-icon"><Warehouse size={18}/></div><div><b>Warehouse balances</b><small>{selectedRecord?.sku ?? "Select a SKU"} · current recorded quantity by location</small></div></div>
+            {!selectedRecord || Object.keys(selectedRecord.balances ?? {}).length === 0 ? <p className="access-empty">No stock is recorded at any warehouse.</p> : Object.entries(selectedRecord.balances).map(([warehouseId, quantity]) => <div className="inventory-row" key={warehouseId}><div><b>{warehouseName(warehouseId)}</b><small>Recorded on-hand balance</small></div><span className="inventory-state">{quantity} {selectedRecord.unit}</span></div>)}
+          </article>
           <article className="access-card inventory-list"><div className="access-card-title"><div className="access-icon"><ClipboardList size={18}/></div><div><b>Movement history</b><small>Append-only transaction records for selected SKU</small></div></div>
             {movements.length === 0 ? <p className="access-empty">No stock movements recorded for this item.</p> : movements.map(m => <div className="inventory-row" key={m._id}><div><b>{m.type.replace("_", " ")} · {m.quantity > 0 ? "+" : ""}{m.quantity}</b><small>{m.type === "receipt" ? "To " + warehouseName(m.toWarehouseId) : m.type === "issue" ? "From " + warehouseName(m.fromWarehouseId) : m.type === "transfer" ? warehouseName(m.fromWarehouseId) + " → " + warehouseName(m.toWarehouseId) : "At " + warehouseName(m.fromWarehouseId)} · {m.reference || "No reference"}</small></div><time>{new Date(m.occurredAt).toLocaleString()}</time></div>)}
           </article>
