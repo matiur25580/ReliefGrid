@@ -7,7 +7,7 @@ import { authenticate } from "../middleware/authenticate.js";
 import { Incident, incidentCategories, incidentSeverities, incidentStatuses, type IncidentStatus } from "../models/Incident.js";
 import { Membership } from "../models/Membership.js";
 import { requirePermission } from "../security/permissions.js";
-import { assertIncidentTransition } from "../services/incident-lifecycle.js";
+import { assertAssignmentAllowed, assertAssignmentBeforeDispatch, assertIncidentTransition } from "../services/incident-lifecycle.js";
 import { asyncHandler, HttpError } from "../utils/http.js";
 
 export const incidentsRouter = Router();
@@ -130,10 +130,13 @@ incidentsRouter.post("/:incidentId/transitions", requirePermission("incidents:wr
   if (!current) throw new HttpError(404, "INCIDENT_NOT_FOUND", "The incident could not be found in this organization.");
   const fromStatus = current.status as IncidentStatus;
   assertIncidentTransition(fromStatus, parsed.data.toStatus);
+  const currentAssignment = await Incident.findOne({ _id: req.params.incidentId, organizationId: req.auth!.organizationId }).select("assignedMembershipId");
+  assertAssignmentBeforeDispatch(parsed.data.toStatus, Boolean(currentAssignment?.assignedMembershipId));
   const now = new Date();
   const summary = parsed.data.note || ("Status changed from " + fromStatus + " to " + parsed.data.toStatus.replace(/_/g, " "));
   const set: Record<string, unknown> = { status: parsed.data.toStatus };
   if (parsed.data.toStatus === "resolved") set.resolvedAt = now;
+  if (parsed.data.toStatus === "in_progress" && fromStatus === "resolved") set.resolvedAt = null;
   if (parsed.data.toStatus === "closed") set.closedAt = now;
   const updated = await Incident.findOneAndUpdate(
     { _id: req.params.incidentId, organizationId: req.auth!.organizationId, status: fromStatus },
@@ -156,6 +159,7 @@ incidentsRouter.patch("/:incidentId/assignment", requirePermission("incidents:as
   }
   const current = await Incident.findOne({ _id: req.params.incidentId, organizationId: req.auth!.organizationId }).select("assignedMembershipId");
   if (!current) throw new HttpError(404, "INCIDENT_NOT_FOUND", "The incident could not be found in this organization.");
+  assertAssignmentAllowed(current.status as IncidentStatus);
   const fromAssigneeId = current.assignedMembershipId ? String(current.assignedMembershipId) : undefined;
   const eventType = targetMembershipId ? "assigned" : "unassigned";
   const summary = targetMembershipId ? "Incident assigned to an organization member" : "Incident assignment cleared";
