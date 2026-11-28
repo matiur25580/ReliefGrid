@@ -1,0 +1,172 @@
+import { randomUUID } from "node:crypto";
+import { Router } from "express";
+import { isValidObjectId } from "mongoose";
+import { z } from "zod";
+
+import { authenticate } from "../middleware/authenticate.js";
+import { Incident, incidentCategories, incidentSeverities, incidentStatuses, type IncidentStatus } from "../models/Incident.js";
+import { Membership } from "../models/Membership.js";
+import { requirePermission } from "../security/permissions.js";
+import { assertIncidentTransition } from "../services/incident-lifecycle.js";
+import { asyncHandler, HttpError } from "../utils/http.js";
+
+export const incidentsRouter = Router();
+incidentsRouter.use(authenticate);
+
+const locationSchema = z.object({
+  area: z.string().trim().min(2).max(160),
+  address: z.string().trim().max(240).optional(),
+  latitude: z.number().min(-90).max(90).optional(),
+  longitude: z.number().min(-180).max(180).optional(),
+}).strict().refine((value) => (value.latitude === undefined) === (value.longitude === undefined), "Latitude and longitude must be supplied together.");
+
+const createSchema = z.object({
+  title: z.string().trim().min(4).max(160),
+  description: z.string().trim().max(4000).optional().default(""),
+  category: z.enum(incidentCategories),
+  severity: z.enum(incidentSeverities),
+  location: locationSchema,
+}).strict();
+
+const updateSchema = z.object({
+  title: z.string().trim().min(4).max(160).optional(),
+  description: z.string().trim().max(4000).optional(),
+  category: z.enum(incidentCategories).optional(),
+  severity: z.enum(incidentSeverities).optional(),
+  location: locationSchema.optional(),
+}).strict().refine((value) => Object.keys(value).length > 0, "Provide at least one incident field to update.");
+
+const querySchema = z.object({
+  search: z.string().trim().max(100).optional(),
+  status: z.enum(incidentStatuses).optional(),
+  severity: z.enum(incidentSeverities).optional(),
+  category: z.enum(incidentCategories).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+});
+
+const incidentId = (value: string) => {
+  if (!isValidObjectId(value)) throw new HttpError(400, "INVALID_INCIDENT_ID", "The incident identifier is invalid.");
+};
+
+const historyEvent = (actorId: string, eventType: string, summary: string, extra: Record<string, unknown> = {}) => ({
+  eventId: randomUUID(),
+  eventType,
+  actorId,
+  summary,
+  createdAt: new Date(),
+  ...extra,
+});
+
+incidentsRouter.get("/", requirePermission("incidents:read"), asyncHandler(async (req, res) => {
+  const parsed = querySchema.safeParse(req.query);
+  if (!parsed.success) throw new HttpError(400, "VALIDATION_ERROR", "Incident filters are invalid.");
+  const { search, status, severity, category, page, limit } = parsed.data;
+  const filter: Record<string, unknown> = { organizationId: req.auth!.organizationId };
+  if (status) filter.status = status;
+  if (severity) filter.severity = severity;
+  if (category) filter.category = category;
+  if (search) {
+    const escaped = search.replace(/[.*+?^$()|[\]\\]/g, "\\$&");
+    filter.$or = [
+      { incidentNumber: { $regex: escaped, $options: "i" } },
+      { title: { $regex: escaped, $options: "i" } },
+      { "location.area": { $regex: escaped, $options: "i" } },
+    ];
+  }
+  const [total, items] = await Promise.all([
+    Incident.countDocuments(filter),
+    Incident.find(filter).sort({ createdAt: -1, _id: 1 }).skip((page - 1) * limit).limit(limit)
+      .populate({ path: "assignedMembershipId", select: "role userId", populate: { path: "userId", select: "name email" } })
+      .populate({ path: "reportedBy", select: "name email" }).lean(),
+  ]);
+  res.json({ data: { items, pagination: { page, limit, total, pages: Math.ceil(total / limit) } } });
+}));
+
+incidentsRouter.post("/", requirePermission("incidents:write"), asyncHandler(async (req, res) => {
+  const parsed = createSchema.safeParse(req.body);
+  if (!parsed.success) throw new HttpError(400, "VALIDATION_ERROR", parsed.error.issues[0]?.message ?? "Incident details are invalid.");
+  const now = new Date();
+  const incident = await Incident.create({
+    ...parsed.data,
+    organizationId: req.auth!.organizationId,
+    incidentNumber: "RG-" + now.toISOString().slice(0, 10).replace(/-/g, "") + "-" + randomUUID().slice(0, 8).toUpperCase(),
+    reportedBy: req.auth!.userId,
+    reportedAt: now,
+    status: "reported",
+    history: [historyEvent(req.auth!.userId, "created", "Incident reported")],
+  });
+  res.status(201).json({ data: { incident } });
+}));
+
+incidentsRouter.get("/:incidentId", requirePermission("incidents:read"), asyncHandler(async (req, res) => {
+  incidentId(req.params.incidentId);
+  const incident = await Incident.findOne({ _id: req.params.incidentId, organizationId: req.auth!.organizationId })
+    .populate({ path: "assignedMembershipId", select: "role userId", populate: { path: "userId", select: "name email" } })
+    .populate({ path: "reportedBy", select: "name email" })
+    .populate({ path: "history.actorId", select: "name email" });
+  if (!incident) throw new HttpError(404, "INCIDENT_NOT_FOUND", "The incident could not be found in this organization.");
+  res.json({ data: { incident } });
+}));
+
+incidentsRouter.patch("/:incidentId", requirePermission("incidents:write"), asyncHandler(async (req, res) => {
+  incidentId(req.params.incidentId);
+  const parsed = updateSchema.safeParse(req.body);
+  if (!parsed.success) throw new HttpError(400, "VALIDATION_ERROR", parsed.error.issues[0]?.message ?? "Incident details are invalid.");
+  const incident = await Incident.findOneAndUpdate(
+    { _id: req.params.incidentId, organizationId: req.auth!.organizationId },
+    { $set: parsed.data, $push: { history: historyEvent(req.auth!.userId, "details_updated", "Incident details updated") } },
+    { new: true, runValidators: true },
+  );
+  if (!incident) throw new HttpError(404, "INCIDENT_NOT_FOUND", "The incident could not be found in this organization.");
+  res.json({ data: { incident } });
+}));
+
+incidentsRouter.post("/:incidentId/transitions", requirePermission("incidents:write"), asyncHandler(async (req, res) => {
+  incidentId(req.params.incidentId);
+  const parsed = z.object({ toStatus: z.enum(incidentStatuses), note: z.string().trim().max(500).optional() }).strict().safeParse(req.body);
+  if (!parsed.success) throw new HttpError(400, "VALIDATION_ERROR", "The requested status transition is invalid.");
+  const current = await Incident.findOne({ _id: req.params.incidentId, organizationId: req.auth!.organizationId }).select("status");
+  if (!current) throw new HttpError(404, "INCIDENT_NOT_FOUND", "The incident could not be found in this organization.");
+  const fromStatus = current.status as IncidentStatus;
+  assertIncidentTransition(fromStatus, parsed.data.toStatus);
+  const now = new Date();
+  const summary = parsed.data.note || ("Status changed from " + fromStatus + " to " + parsed.data.toStatus.replace(/_/g, " "));
+  const set: Record<string, unknown> = { status: parsed.data.toStatus };
+  if (parsed.data.toStatus === "resolved") set.resolvedAt = now;
+  if (parsed.data.toStatus === "closed") set.closedAt = now;
+  const updated = await Incident.findOneAndUpdate(
+    { _id: req.params.incidentId, organizationId: req.auth!.organizationId, status: fromStatus },
+    { $set: set, $push: { history: historyEvent(req.auth!.userId, "status_changed", summary, { fromStatus, toStatus: parsed.data.toStatus }) } },
+    { new: true, runValidators: true },
+  );
+  if (!updated) throw new HttpError(409, "INCIDENT_CHANGED", "The incident changed while this update was being applied. Reload and try again.");
+  res.json({ data: { incident: updated } });
+}));
+
+incidentsRouter.patch("/:incidentId/assignment", requirePermission("incidents:assign"), asyncHandler(async (req, res) => {
+  incidentId(req.params.incidentId);
+  const parsed = z.object({ membershipId: z.string().nullable() }).strict().safeParse(req.body);
+  if (!parsed.success) throw new HttpError(400, "VALIDATION_ERROR", "Provide a valid membership identifier or null to unassign.");
+  const targetMembershipId = parsed.data.membershipId;
+  if (targetMembershipId) {
+    if (!isValidObjectId(targetMembershipId)) throw new HttpError(400, "INVALID_MEMBERSHIP_ID", "The membership identifier is invalid.");
+    const membership = await Membership.findOne({ _id: targetMembershipId, organizationId: req.auth!.organizationId, status: "active" }).select("_id");
+    if (!membership) throw new HttpError(404, "MEMBERSHIP_NOT_FOUND", "The active membership could not be found in this organization.");
+  }
+  const current = await Incident.findOne({ _id: req.params.incidentId, organizationId: req.auth!.organizationId }).select("assignedMembershipId");
+  if (!current) throw new HttpError(404, "INCIDENT_NOT_FOUND", "The incident could not be found in this organization.");
+  const fromAssigneeId = current.assignedMembershipId ? String(current.assignedMembershipId) : undefined;
+  const eventType = targetMembershipId ? "assigned" : "unassigned";
+  const summary = targetMembershipId ? "Incident assigned to an organization member" : "Incident assignment cleared";
+  const updated = await Incident.findOneAndUpdate(
+    { _id: req.params.incidentId, organizationId: req.auth!.organizationId, assignedMembershipId: current.assignedMembershipId ?? null },
+    {
+      $set: { assignedMembershipId: targetMembershipId },
+      $push: { history: historyEvent(req.auth!.userId, eventType, summary, { fromAssigneeId, toAssigneeId: targetMembershipId ?? undefined }) },
+    },
+    { new: true, runValidators: true },
+  );
+  if (!updated) throw new HttpError(409, "INCIDENT_CHANGED", "The incident changed while this update was being applied. Reload and try again.");
+  res.json({ data: { incident: updated } });
+}));
