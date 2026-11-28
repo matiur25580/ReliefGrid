@@ -33,7 +33,7 @@ async function api<T>(path: string, token: string, options: RequestInit = {}): P
   return body as T;
 }
 
-export function IncidentManagement({ onBack }: { onBack: () => void }) {
+export function IncidentManagement({ onBack, initialIncidentId }: { onBack: () => void; initialIncidentId?: string }) {
   const { session } = useAuth();
   const [items, setItems] = useState<Incident[]>([]);
   const [selected, setSelected] = useState<Incident | null>(null);
@@ -119,6 +119,8 @@ export function IncidentManagement({ onBack }: { onBack: () => void }) {
     } catch (err) { setError(err instanceof Error ? err.message : "Unable to update assignment."); }
     finally { setBusy(false); }
   };
+
+  useEffect(() => { if (initialIncidentId) void refreshSelected(initialIncidentId); }, [initialIncidentId, refreshSelected]);
 
   const allowedTransitions = useMemo(() => selected ? transitions[selected.status] : [], [selected]);
   const currentAssignee = selected && typeof selected.assignedMembershipId === "object" && selected.assignedMembershipId ? selected.assignedMembershipId.userId?.name ?? "Assigned member" : "Unassigned";

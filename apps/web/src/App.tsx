@@ -3,6 +3,7 @@ import { Activity, AlertTriangle, ArrowUpRight, Bell, Boxes, Building2, ChevronD
 import { useAuth } from "./auth/AuthGate";
 import { OrganizationAccess } from "./organization/OrganizationAccess";
 import { IncidentManagement } from "./incidents/IncidentManagement";
+import { GeospatialCommand } from "./geospatial/GeospatialCommand";
 
 const metrics = [
   { label: "Active incidents", value: "24", delta: "+6 today", icon: Siren, tone: "red" },
@@ -16,10 +17,11 @@ const demoIncidents = [
   { id: "INC-2046", title: "Community shelter capacity", area: "East District · Ward 12", severity: "Moderate", status: "Under review", time: "07:56" },
 ];
 
-type View = "overview" | "incidents" | "organization";
+type View = "overview" | "map" | "incidents" | "organization";
 export default function App() {
   const { session, logout } = useAuth();
   const [view, setView] = useState<View>("overview");
+  const [incidentToOpen, setIncidentToOpen] = useState<string | undefined>();
   return <div className="shell">
     <aside className="sidebar">
       <div className="brand"><div className="brand-mark"><Crosshair size={21}/></div><div><strong>ReliefGrid</strong><span>RESPONSE NETWORK</span></div></div>
@@ -27,7 +29,7 @@ export default function App() {
       <p className="nav-label">WORKSPACE</p>
       <nav>
         <a href="#overview" className={view === "overview" ? "active" : ""} onClick={(e) => { e.preventDefault(); setView("overview"); }}><LayoutDashboard/>Command overview</a>
-        <a href="#map" onClick={(e) => e.preventDefault()}><MapPinned/>Live incident map</a>
+        <a href="#map" className={view === "map" ? "active" : ""} onClick={(e) => { e.preventDefault(); setView("map"); }}><MapPinned/>Geospatial command center</a>
         <a href="#incidents" className={view === "incidents" ? "active" : ""} onClick={(e) => { e.preventDefault(); setView("incidents"); }}><Siren/>Incident management</a>
         <a href="#teams" onClick={(e) => e.preventDefault()}><Users/>Response teams</a>
         <a href="#resources" onClick={(e) => e.preventDefault()}><Warehouse/>Resource centers</a>
@@ -38,8 +40,8 @@ export default function App() {
       <div className="sidebar-bottom"><div className="secure"><ShieldCheck/><div><b>Secure workspace</b><small>Access protected</small></div></div><div className="profile"><div className="avatar">{session?.user.name?.slice(0, 2).toUpperCase() ?? "RG"}</div><div><b>{session?.user.name ?? "Team member"}</b><small>{session?.organization.role ?? "Member"}</small></div></div></div>
     </aside>
     <main className="main">
-      <header className="topbar"><div>Operations <span>/</span> {view === "overview" ? "Command overview" : view === "incidents" ? "Incident management" : "Organization & access"}</div><div className="top-actions"><span className="live"><i/> DEMO WORKSPACE</span><Bell/><button className="logout-button" onClick={logout}>Sign out</button><div className="avatar">{session?.user.name?.slice(0, 2).toUpperCase() ?? "RG"}</div></div></header>
-      {view === "incidents" ? <IncidentManagement onBack={() => setView("overview")}/> : view === "organization" ? <OrganizationAccess onBack={() => setView("overview")}/> : <section className="content">
+      <header className="topbar"><div>Operations <span>/</span> {view === "overview" ? "Command overview" : view === "map" ? "Geospatial command center" : view === "incidents" ? "Incident management" : "Organization & access"}</div><div className="top-actions"><span className="live"><i/> DEMO WORKSPACE</span><Bell/><button className="logout-button" onClick={logout}>Sign out</button><div className="avatar">{session?.user.name?.slice(0, 2).toUpperCase() ?? "RG"}</div></div></header>
+      {view === "map" ? <GeospatialCommand onBack={() => setView("overview")} onOpenIncident={(id) => { setIncidentToOpen(id); setView("incidents"); }}/> : view === "incidents" ? <IncidentManagement initialIncidentId={incidentToOpen} onBack={() => setView("overview")}/> : view === "organization" ? <OrganizationAccess onBack={() => setView("overview")}/> : <section className="content">
         <div className="heading"><div><div className="eyebrow"><Radio size={14}/> EMERGENCY OPERATIONS CENTER</div><h1>Command overview</h1><p>Monitor incidents, coordinate response teams, and manage critical resources.</p></div><button className="date-button"><Clock3 size={16}/> Operational snapshot <ChevronDown size={14}/></button></div>
         <div className="notice"><AlertTriangle/><div><b>Demonstration environment</b><span>All dashboard indicators are illustrative and are not connected to live emergency systems.</span></div></div>
         <div className="metric-grid">{metrics.map((m) => <article className="metric" key={m.label}><div className="metric-top"><span>{m.label}</span><div className={"metric-icon " + m.tone}><m.icon size={18}/></div></div><div className="metric-value">{m.value}</div><div className="metric-delta">{m.delta}</div></article>)}</div>
