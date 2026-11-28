@@ -24,11 +24,7 @@ ReliefGrid is a multi-organization operations platform concept for coordinating 
 - Server-validated tenant context, organization switching and centralized role permissions.
 - Authenticated organization summary API and permission tests.
 
-See [authentication and tenancy](docs/authentication-and-tenancy.md), [development guide](docs/development.md) and [architecture](docs/architecture.md).
-
-### Milestone 02 validation
-
-The pull-request CI workflow runs `pnpm install --no-frozen-lockfile`, `pnpm typecheck`, `pnpm test` and `pnpm build` on Node.js 22. The identity milestone uses synthetic test data only; organization registration and tenant-aware authorization do not connect this demonstration to live emergency services.
+## Milestone 03 — Organization and access management\n- Tenant-scoped organization profile updates and member directory with search and pagination.\n- Role and membership status administration with owner-only privileged changes.\n- Self-edit prevention and last-active-owner safeguards.\n- Responsive organization access management workspace.\n\nSee [authentication and tenancy](docs/authentication-and-tenancy.md), [development guide](docs/development.md) and [architecture](docs/architecture.md).
 
 ## Roadmap
 1. Enterprise foundation.

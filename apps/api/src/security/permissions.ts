@@ -1,4 +1,4 @@
-import type { NextFunction } from "express";
+import type { NextFunction, Request, Response } from "express";
 import type { MembershipRole } from "../models/Membership.js";
 import { HttpError } from "../utils/http.js";
 
@@ -19,7 +19,7 @@ const rolePermissions: Record<MembershipRole, Permission[]> = {
 };
 
 export const hasPermission = (role: MembershipRole, permission: Permission) => rolePermissions[role].includes(permission);
-export const requirePermission = (permission: Permission) => (req: Express.Request, _res: Express.Response, next: NextFunction) => {
+export const requirePermission = (permission: Permission) => (req: Request, _res: Response, next: NextFunction) => {
   if (!req.auth) return next(new HttpError(401, "AUTH_REQUIRED", "Authentication is required."));
   if (!hasPermission(req.auth.role, permission)) return next(new HttpError(403, "FORBIDDEN", "Your organization role does not allow this action."));
   next();
