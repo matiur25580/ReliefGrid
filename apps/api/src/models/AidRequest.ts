@@ -57,5 +57,5 @@ const aidRequestSchema = new Schema({
 aidRequestSchema.index({ organizationId: 1, requestNumber: 1 }, { unique: true });
 aidRequestSchema.index({ organizationId: 1, status: 1, priority: 1, createdAt: -1 });
 aidRequestSchema.index({ organizationId: 1, "location.area": 1, createdAt: -1 });
-aidRequestSchema.index({ organizationId: 1, "distributions.inventoryMovementReference": 1 }, { unique: true, sparse: true });
+aidRequestSchema.index({ organizationId: 1, "distributions.inventoryMovementReference": 1 }, { unique: true, partialFilterExpression: { "distributions.0": { $exists: true } } });
 export const AidRequest = model("AidRequest", aidRequestSchema);
