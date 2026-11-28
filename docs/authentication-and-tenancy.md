@@ -33,7 +33,7 @@ Permission checks are centralized in `security/permissions.ts`. Domain routes sh
 - `POST /api/auth/logout` — revoke current refresh token.
 - `GET /api/auth/me` — current user, active tenant role and memberships.
 - `POST /api/auth/switch-organization` — switch only to an active membership owned by the authenticated user.
-- `GET /api/organizations/current` — tenant-scoped organization summary.
+- `GET /api/organizations/current` — tenant-scoped organization summary and member counts.\n- `PATCH /api/organizations/current` — update the current tenant name and sign-in slug (owner/admin).\n- `GET /api/organizations/members` — paginated, searchable tenant member directory.\n- `PATCH /api/organizations/members/:membershipId` — change a member role or active/suspended state (owner/admin).\n\nMember administration always scopes the target membership by the authenticated organization. An administrator cannot manage owner/admin memberships or grant admin/owner roles; those changes require an owner. Members cannot modify their own membership. The API prevents demoting or suspending the last active owner.
 
 ## Security notes and follow-up
 Registration creates several MongoDB documents and performs compensating cleanup if a later step fails. Production deployments should use a replica set and a transaction-backed registration workflow before accepting significant signup volume. Add email verification, password reset, MFA, invite workflows, device/session management and a durable audit event stream in later milestones. Configure a strong secret of at least 32 characters outside source control. Never use illustrative dashboard values for emergency operations.
