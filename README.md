@@ -2,31 +2,58 @@
 
 **Enterprise Emergency Response & Disaster Intelligence Platform**
 
-ReliefGrid is a multi-organization operations platform concept for coordinating incident reporting, emergency response teams, relief resources, shelters and humanitarian aid through a shared operational picture.
+ReliefGrid is a multi-organization operations platform concept for coordinating incident reporting, response teams, relief resources, shelters and humanitarian aid through a shared operational picture.
 
-> **Safety notice:** This repository is an engineering demonstration. It is not connected to emergency services, verified hazard feeds, dispatch networks or live GIS data. It must not be used to coordinate real emergencies.
+> **Safety notice:** This repository is an engineering demonstration. It is not connected to emergency services, verified hazard feeds, dispatch networks or live GIS data. It must not be used to coordinate real emergencies. Do not enter sensitive personal or medical information.
 
 ## Technology
+
 - Frontend: React, TypeScript, Vite and Lucide.
 - Backend: Node.js, Express, TypeScript, Zod, Pino and Mongoose.
 - Identity: bcrypt password hashing, short-lived JWT access tokens, rotating opaque refresh sessions and tenant-aware RBAC.
 - Data: MongoDB; Redis reserved for future caching and distributed workloads.
 - Engineering: pnpm workspaces, Docker, GitHub Actions, Vitest and Supertest.
 
-## Milestone 01 — Foundation
+## Delivered milestones
+
+### 01 — Enterprise foundation
 - TypeScript monorepo, environment validation, API security baseline and health endpoints.
 - Responsive command-center demonstration interface.
 - Docker Compose development dependencies and CI workflow.
 
-## Milestone 02 — Authentication and multi-tenancy
+### 02 — Authentication and multi-tenancy
 - Organization registration, global user identity and tenant membership.
 - Password hashing, short-lived access tokens and rotating HttpOnly refresh cookies.
 - Server-validated tenant context, organization switching and centralized role permissions.
-- Authenticated organization summary API and permission tests.
 
-## Milestone 03 — Organization and access management\n- Tenant-scoped organization profile updates and member directory with search and pagination.\n- Role and membership status administration with owner-only privileged changes.\n- Self-edit prevention and last-active-owner safeguards.\n- Responsive organization access management workspace.\n\nSee [authentication and tenancy](docs/authentication-and-tenancy.md), [development guide](docs/development.md) and [architecture](docs/architecture.md).
+### 03 — Organization and access management
+- Tenant-scoped organization profile updates and member directory with search and pagination.
+- Role and membership status administration with owner-only privileged changes.
+- Self-edit prevention and last-active-owner safeguards.
+- Responsive organization access management workspace.
+
+### 04 — Incident lifecycle management
+- Tenant-scoped incident register with classification, severity, location and human-readable incident references.
+- Search, filters, pagination, detail view and validated status transitions.
+- Active organization-member assignment with dedicated permission checks.
+- Append-only incident history embedded atomically with each domain change.
+- Responsive incident operations workspace and lifecycle tests.
+
+## Incident workflow
+
+reported → triaged → assigned → in_progress → resolved → closed
+
+Permitted reassessment and cancellation transitions are documented in the incident lifecycle guide. Closed and cancelled incidents are terminal.
+
+## Documentation
+
+- Architecture: docs/architecture.md
+- Authentication and tenancy: docs/authentication-and-tenancy.md
+- Incident lifecycle and API: docs/incident-lifecycle.md
+- Development guide: docs/development.md
 
 ## Roadmap
+
 1. Enterprise foundation.
 2. Authentication and multi-tenancy.
 3. Organization and access management.
