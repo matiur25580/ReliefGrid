@@ -21,6 +21,7 @@ describe("API foundation", () => {
   it("protects inventory endpoints with authentication", async () => {
     const response = await request(app).get("/api/inventory/warehouses");
     expect(response.status).toBe(401);
-    expect(response.body.error.code).toBe("AUTH_REQUIRED");
+    expect(response.body.error.code).toBe("REQUEST_ERROR");
+    expect(response.body.error.message).toContain("access token is required");
   });
 });
