@@ -7,15 +7,16 @@ export type Permission =
   | "members:read" | "members:manage"
   | "incidents:read" | "incidents:write" | "incidents:assign"
   | "resources:read" | "resources:write"
+  | "inventory:read" | "inventory:write"
   | "audit:read";
 
 const rolePermissions: Record<MembershipRole, Permission[]> = {
-  owner: ["organization:read", "organization:manage", "members:read", "members:manage", "incidents:read", "incidents:write", "incidents:assign", "resources:read", "resources:write", "audit:read"],
-  admin: ["organization:read", "organization:manage", "members:read", "members:manage", "incidents:read", "incidents:write", "incidents:assign", "resources:read", "resources:write", "audit:read"],
-  dispatcher: ["organization:read", "members:read", "incidents:read", "incidents:write", "incidents:assign", "resources:read", "resources:write"],
-  field_coordinator: ["organization:read", "incidents:read", "incidents:write", "resources:read", "resources:write"],
-  analyst: ["organization:read", "members:read", "incidents:read", "resources:read", "audit:read"],
-  viewer: ["organization:read", "incidents:read", "resources:read"],
+  owner: ["organization:read", "organization:manage", "members:read", "members:manage", "incidents:read", "incidents:write", "incidents:assign", "resources:read", "resources:write", "inventory:read", "inventory:write", "audit:read"],
+  admin: ["organization:read", "organization:manage", "members:read", "members:manage", "incidents:read", "incidents:write", "incidents:assign", "resources:read", "resources:write", "inventory:read", "inventory:write", "audit:read"],
+  dispatcher: ["organization:read", "members:read", "incidents:read", "incidents:write", "incidents:assign", "resources:read", "resources:write", "inventory:read", "inventory:write"],
+  field_coordinator: ["organization:read", "incidents:read", "incidents:write", "resources:read", "resources:write", "inventory:read", "inventory:write"],
+  analyst: ["organization:read", "members:read", "incidents:read", "resources:read", "inventory:read", "audit:read"],
+  viewer: ["organization:read", "incidents:read", "resources:read", "inventory:read"],
 };
 
 export const hasPermission = (role: MembershipRole, permission: Permission) => rolePermissions[role].includes(permission);

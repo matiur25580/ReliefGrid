@@ -1,10 +1,10 @@
 # Architecture
 
-ReliefGrid is a TypeScript-first MERN monorepo. apps/web contains the React/Vite command-center and operational workspaces; apps/api contains the Express API, runtime environment validation, security middleware, structured request logging and domain routes. MongoDB is the system of record; Redis is reserved for future caching, queues and distributed coordination.
+ReliefGrid is a TypeScript-first MERN monorepo. `apps/web` contains the React/Vite command-center and operational workspaces; `apps/api` contains the Express API, runtime environment validation, security middleware, structured request logging and domain routes. MongoDB is the system of record; Redis is reserved for future caching, queues and distributed coordination.
 
 ## Tenant and identity boundary
 
-Tenant context is derived from the verified access token and active server-side membership. Domain routes never accept a client-supplied organization identifier as tenant authority. Every incident read, update, assignment and count is scoped by req.auth.organizationId. Assignees are validated as active memberships of that same organization.
+Tenant context is derived from the verified access token and active server-side membership. Domain routes never accept a client-supplied organization identifier as tenant authority. Every incident read, update, assignment and count is scoped by `req.auth.organizationId`. Assignees are validated as active memberships of that same organization.
 
 ## Incident domain
 
@@ -14,9 +14,9 @@ Status changes use an explicit transition graph and an optimistic current-status
 
 ## Authorization
 
-- incidents:read: owner, admin, dispatcher, field coordinator, analyst and viewer.
-- incidents:write: owner, admin, dispatcher and field coordinator.
-- incidents:assign: owner, admin and dispatcher.
+- `incidents:read`: owner, admin, dispatcher, field coordinator, analyst and viewer.
+- `incidents:write`: owner, admin, dispatcher and field coordinator.
+- `incidents:assign`: owner, admin and dispatcher.
 - Assignment targets must be active memberships in the authenticated organization.
 
 ## Demonstration boundary
@@ -27,7 +27,14 @@ The command dashboard and incident workflow are software demonstrations. They do
 
 The Milestone 05 workspace reuses the tenant-scoped incident list API and plots only user-entered latitude/longitude pairs. The browser receives the latest 100 records and applies presentation filters locally. No client-supplied organization identifier is used. This is a relative coordinate visualization without a basemap, geocoding, routing, live GPS, verified location provenance or external GIS provider; see `docs/geospatial-command-center.md` for operational limits.
 
-
 ## Response coordination
 
-Milestone 06 adds organization-scoped response team and resource registries. Team and resource codes have compound unique indexes with organizationId. Team rosters are validated against active memberships in the authenticated organization; resource-team assignments resolve only to a team in that same organization. All list and mutation queries are scoped by the server-derived organization ID. The feature records operator-entered readiness and quantity metadata only; it is not dispatch, telemetry, GPS tracking or verified inventory.
+Milestone 06 adds organization-scoped response team and resource registries. Team and resource codes have compound unique indexes with `organizationId`. Team rosters are validated against active memberships in the authenticated organization; resource-team assignments resolve only to a team in that same organization. All list and mutation queries are scoped by the server-derived organization ID. The feature records operator-entered readiness and quantity metadata only; it is not dispatch, telemetry, GPS tracking or verified inventory.
+
+## Inventory and warehouse operations
+
+Milestone 07 adds tenant-scoped warehouse and SKU registries. Warehouse codes and SKU values are unique within an organization. Inventory balances are stored as a warehouse-keyed map on the SKU aggregate. A stock movement updates the balance map and appends its immutable event in one MongoDB document update, so the balance and ledger entry share an atomic write boundary. Issue, negative adjustment and transfer operations include a source-balance predicate to prevent negative stock under concurrent requests. The movement API accepts only active warehouses belonging to the authenticated organization; organization and actor identifiers are derived from verified request context.
+
+The inventory API supports paginated SKU search, category filtering, warehouse listing, receipts, issues, signed adjustments and transfers. Low-stock status is a deterministic comparison of total recorded quantity against the SKU reorder threshold. Owner, admin, dispatcher and field coordinator can manage inventory; analyst and viewer roles are read-only.
+
+The inventory ledger is operator-maintained, not verified physical stock. It does not connect to suppliers, procurement, deliveries, barcode scanners or emergency services. The embedded movement array is appropriate for this demonstration; a high-volume production deployment should archive or partition ledger events and add reconciliation and retention controls.
