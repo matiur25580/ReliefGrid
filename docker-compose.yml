@@ -1,0 +1,27 @@
+services:
+  mongodb:
+    image: mongo:7
+    restart: unless-stopped
+    ports: ["27017:27017"]
+    volumes: ["reliefgrid-mongo:/data/db"]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+  api:
+    build: { context: ., dockerfile: Dockerfile.api }
+    env_file: .env
+    ports: ["4000:4000"]
+    depends_on:
+      mongodb: { condition: service_healthy }
+      redis: { condition: service_started }
+  web:
+    build: { context: ., dockerfile: Dockerfile.web }
+    ports: ["8080:80"]
+    depends_on: [api]
+volumes:
+  reliefgrid-mongo:
