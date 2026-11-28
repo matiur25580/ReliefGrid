@@ -1,0 +1,26 @@
+import type { NextFunction } from "express";
+import type { MembershipRole } from "../models/Membership.js";
+import { HttpError } from "../utils/http.js";
+
+export type Permission =
+  | "organization:read" | "organization:manage"
+  | "members:read" | "members:manage"
+  | "incidents:read" | "incidents:write"
+  | "resources:read" | "resources:write"
+  | "audit:read";
+
+const rolePermissions: Record<MembershipRole, Permission[]> = {
+  owner: ["organization:read", "organization:manage", "members:read", "members:manage", "incidents:read", "incidents:write", "resources:read", "resources:write", "audit:read"],
+  admin: ["organization:read", "organization:manage", "members:read", "members:manage", "incidents:read", "incidents:write", "resources:read", "resources:write", "audit:read"],
+  dispatcher: ["organization:read", "members:read", "incidents:read", "incidents:write", "resources:read", "resources:write"],
+  field_coordinator: ["organization:read", "incidents:read", "incidents:write", "resources:read", "resources:write"],
+  analyst: ["organization:read", "members:read", "incidents:read", "resources:read", "audit:read"],
+  viewer: ["organization:read", "incidents:read", "resources:read"],
+};
+
+export const hasPermission = (role: MembershipRole, permission: Permission) => rolePermissions[role].includes(permission);
+export const requirePermission = (permission: Permission) => (req: Express.Request, _res: Express.Response, next: NextFunction) => {
+  if (!req.auth) return next(new HttpError(401, "AUTH_REQUIRED", "Authentication is required."));
+  if (!hasPermission(req.auth.role, permission)) return next(new HttpError(403, "FORBIDDEN", "Your organization role does not allow this action."));
+  next();
+};
