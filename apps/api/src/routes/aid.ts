@@ -43,7 +43,7 @@ const ensureId = (id: string | undefined, label: string) => {
   if (!id || !isValidObjectId(id)) throw new HttpError(400, "INVALID_IDENTIFIER", `The ${label} identifier is invalid.`);
 };
 
-const remainingForLine = (request: { lines: Array<{ _id: Types.ObjectId; quantity: number }>; distributions: Array<{ lineId: Types.ObjectId; quantity: number }> }, lineId: string) => {
+const remainingForLine = (request: { lines: Array<{ _id: Types.ObjectId; quantity: number; itemName: string; category: typeof aidCategories[number]; unit: string; inventoryItemId?: Types.ObjectId | null }>; distributions: Array<{ lineId: Types.ObjectId; quantity: number }> }, lineId: string) => {
   const line = request.lines.find(item => String(item._id) === lineId);
   if (!line) throw new HttpError(404, "AID_LINE_NOT_FOUND", "The requested aid line was not found.");
   const distributed = request.distributions.filter(item => String(item.lineId) === lineId).reduce((sum, item) => sum + item.quantity, 0);
