@@ -45,8 +45,8 @@ const querySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(20),
 });
 
-const incidentId = (value: string) => {
-  if (!isValidObjectId(value)) throw new HttpError(400, "INVALID_INCIDENT_ID", "The incident identifier is invalid.");
+const incidentId = (value: string | undefined) => {
+  if (!value || !isValidObjectId(value)) throw new HttpError(400, "INVALID_INCIDENT_ID", "The incident identifier is invalid.");
 };
 
 const historyEvent = (actorId: string, eventType: string, summary: string, extra: Record<string, unknown> = {}) => ({
