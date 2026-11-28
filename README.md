@@ -26,6 +26,10 @@ ReliefGrid is a multi-organization operations platform concept for coordinating 
 
 See [authentication and tenancy](docs/authentication-and-tenancy.md), [development guide](docs/development.md) and [architecture](docs/architecture.md).
 
+### Milestone 02 validation
+
+The pull-request CI workflow runs `pnpm install --no-frozen-lockfile`, `pnpm typecheck`, `pnpm test` and `pnpm build` on Node.js 22. The identity milestone uses synthetic test data only; organization registration and tenant-aware authorization do not connect this demonstration to live emergency services.
+
 ## Roadmap
 1. Enterprise foundation.
 2. Authentication and multi-tenancy.
