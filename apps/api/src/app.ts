@@ -21,7 +21,7 @@ app.use(cookieParser());
 app.use((req, res, next) => { const startedAt = Date.now(); res.on("finish", () => logger.info({ method: req.method, path: req.path, statusCode: res.statusCode, durationMs: Date.now() - startedAt }, "request completed")); next(); });
 app.use("/api", rateLimit({ windowMs: 900_000, limit: 300, standardHeaders: "draft-7", legacyHeaders: false }));
 app.use("/api/auth", rateLimit({ windowMs: 900_000, limit: 20, standardHeaders: "draft-7", legacyHeaders: false }));
-app.get("/", (_req, res) => res.json({ name: "ReliefGrid API", version: "0.2.0", health: "/api/health" }));
+app.get("/", (_req, res) => res.json({ name: "ReliefGrid API", version: "0.3.0", health: "/api/health" }));
 app.use("/api/health", healthRouter);
 app.use("/api/auth", authRouter);
 app.use("/api/organizations", organizationsRouter);
