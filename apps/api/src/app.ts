@@ -14,6 +14,7 @@ import { coordinationRouter } from "./routes/coordination.js";
 import { inventoryRouter } from "./routes/inventory.js";
 import { sheltersRouter } from "./routes/shelters.js";
 import { aidRouter } from "./routes/aid.js";
+import { notificationsRouter } from "./routes/notifications.js";
 import { errorHandler, notFound } from "./middleware/errors.js";
 
 export const app = express();
@@ -35,5 +36,6 @@ app.use("/api/coordination", coordinationRouter);
 app.use("/api/inventory", inventoryRouter);
 app.use("/api/shelters", sheltersRouter);
 app.use("/api/aid", aidRouter);
+app.use("/api/notifications", notificationsRouter);
 app.use(notFound);
 app.use(errorHandler);
