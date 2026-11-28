@@ -126,12 +126,11 @@ incidentsRouter.post("/:incidentId/transitions", requirePermission("incidents:wr
   incidentId(req.params.incidentId);
   const parsed = z.object({ toStatus: z.enum(incidentStatuses), note: z.string().trim().max(500).optional() }).strict().safeParse(req.body);
   if (!parsed.success) throw new HttpError(400, "VALIDATION_ERROR", "The requested status transition is invalid.");
-  const current = await Incident.findOne({ _id: req.params.incidentId, organizationId: req.auth!.organizationId }).select("status");
+  const current = await Incident.findOne({ _id: req.params.incidentId, organizationId: req.auth!.organizationId }).select("status assignedMembershipId");
   if (!current) throw new HttpError(404, "INCIDENT_NOT_FOUND", "The incident could not be found in this organization.");
   const fromStatus = current.status as IncidentStatus;
   assertIncidentTransition(fromStatus, parsed.data.toStatus);
-  const currentAssignment = await Incident.findOne({ _id: req.params.incidentId, organizationId: req.auth!.organizationId }).select("assignedMembershipId");
-  assertAssignmentBeforeDispatch(parsed.data.toStatus, Boolean(currentAssignment?.assignedMembershipId));
+  assertAssignmentBeforeDispatch(parsed.data.toStatus, Boolean(current.assignedMembershipId));
   const now = new Date();
   const summary = parsed.data.note || ("Status changed from " + fromStatus + " to " + parsed.data.toStatus.replace(/_/g, " "));
   const set: Record<string, unknown> = { status: parsed.data.toStatus };
@@ -139,7 +138,7 @@ incidentsRouter.post("/:incidentId/transitions", requirePermission("incidents:wr
   if (parsed.data.toStatus === "in_progress" && fromStatus === "resolved") set.resolvedAt = null;
   if (parsed.data.toStatus === "closed") set.closedAt = now;
   const updated = await Incident.findOneAndUpdate(
-    { _id: req.params.incidentId, organizationId: req.auth!.organizationId, status: fromStatus },
+    { _id: req.params.incidentId, organizationId: req.auth!.organizationId, status: fromStatus, assignedMembershipId: current.assignedMembershipId ?? null },
     { $set: set, $push: { history: historyEvent(req.auth!.userId, "status_changed", summary, { fromStatus, toStatus: parsed.data.toStatus }) } },
     { new: true, runValidators: true },
   );
@@ -157,7 +156,7 @@ incidentsRouter.patch("/:incidentId/assignment", requirePermission("incidents:as
     const membership = await Membership.findOne({ _id: targetMembershipId, organizationId: req.auth!.organizationId, status: "active" }).select("_id");
     if (!membership) throw new HttpError(404, "MEMBERSHIP_NOT_FOUND", "The active membership could not be found in this organization.");
   }
-  const current = await Incident.findOne({ _id: req.params.incidentId, organizationId: req.auth!.organizationId }).select("assignedMembershipId");
+  const current = await Incident.findOne({ _id: req.params.incidentId, organizationId: req.auth!.organizationId }).select("status assignedMembershipId");
   if (!current) throw new HttpError(404, "INCIDENT_NOT_FOUND", "The incident could not be found in this organization.");
   assertAssignmentAllowed(current.status as IncidentStatus);
   const fromAssigneeId = current.assignedMembershipId ? String(current.assignedMembershipId) : undefined;
