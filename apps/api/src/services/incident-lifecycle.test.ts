@@ -32,3 +32,19 @@ describe("incident lifecycle transitions", () => {
     expect(() => assertIncidentTransition("reported", "reported")).toThrowError(/cannot move/i);
   });
 });
+
+
+describe("incident assignment invariants", () => {
+  it("requires an assignee before entering assigned state", () => {
+    expect(() => assertAssignmentBeforeDispatch("assigned", false)).toThrowError(/active organization member/i);
+    expect(() => assertAssignmentBeforeDispatch("assigned", true)).not.toThrow();
+  });
+
+  it("allows assignment changes only while an incident is non-terminal", () => {
+    for (const status of ["reported", "triaged", "assigned", "in_progress", "resolved"] as const) {
+      expect(() => assertAssignmentAllowed(status)).not.toThrow();
+    }
+    expect(() => assertAssignmentAllowed("closed")).toThrowError(/closed or cancelled/i);
+    expect(() => assertAssignmentAllowed("cancelled")).toThrowError(/closed or cancelled/i);
+  });
+});
