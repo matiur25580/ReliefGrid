@@ -155,7 +155,7 @@ aidRouter.post("/:requestId/distributions", requirePermission("aid:distribute"),
   const organizationId = req.auth!.organizationId;
   const [warehouse, inventoryItem] = await Promise.all([
     Warehouse.findOne({ _id: parsed.data.warehouseId, organizationId, active: true }).select("_id"),
-    InventoryItem.findOne({ _id: parsed.data.inventoryItemId, organizationId }).select("sku movements"),
+    InventoryItem.findOne({ _id: parsed.data.inventoryItemId, organizationId }).select("sku name category movements"),
   ]);
   if (!warehouse) throw new HttpError(404, "WAREHOUSE_NOT_FOUND", "An active warehouse in this organization is required.");
   if (!inventoryItem) throw new HttpError(404, "INVENTORY_ITEM_NOT_FOUND", "The inventory item was not found in this organization.");
@@ -163,7 +163,7 @@ aidRouter.post("/:requestId/distributions", requirePermission("aid:distribute"),
     item.type === "issue" &&
     String(item.fromWarehouseId) === parsed.data.warehouseId &&
     item.reference === parsed.data.inventoryMovementReference &&
-    item.quantity >= parsed.data.quantity
+    item.quantity === parsed.data.quantity
   );
   if (!movement) throw new HttpError(409, "INVENTORY_ISSUE_NOT_FOUND", "Record a matching stock issue in Inventory first, using this warehouse, item, quantity and movement reference.");
   const alreadyClaimed = await AidRequest.exists({ organizationId, "distributions.inventoryMovementReference": parsed.data.inventoryMovementReference });
@@ -174,6 +174,7 @@ aidRouter.post("/:requestId/distributions", requirePermission("aid:distribute"),
   const { line, remaining } = remainingForLine(current, parsed.data.lineId);
   if (parsed.data.quantity > remaining) throw new HttpError(409, "AID_QUANTITY_EXCEEDED", "The distribution quantity exceeds the remaining requested quantity.");
   if (line.inventoryItemId && String(line.inventoryItemId) !== parsed.data.inventoryItemId) throw new HttpError(409, "AID_ITEM_MISMATCH", "The distribution inventory item does not match the requested line.");
+  if (inventoryItem.category !== line.category || inventoryItem.name.trim().toLowerCase() !== line.itemName.trim().toLowerCase()) throw new HttpError(409, "AID_ITEM_MISMATCH", "The selected inventory SKU name and category must match the requested aid line.");
   const now = new Date();
   const event = {
     eventId: randomUUID(),
