@@ -9,6 +9,7 @@ import { Membership } from "../models/Membership.js";
 import { requirePermission } from "../security/permissions.js";
 import { assertAssignmentAllowed, assertAssignmentBeforeDispatch, assertIncidentTransition } from "../services/incident-lifecycle.js";
 import { asyncHandler, HttpError } from "../utils/http.js";
+import { publishOrganizationNotification } from "../services/notifications.js";
 
 export const incidentsRouter = Router();
 incidentsRouter.use(authenticate);
@@ -96,6 +97,7 @@ incidentsRouter.post("/", requirePermission("incidents:write"), asyncHandler(asy
     status: "reported",
     history: [historyEvent(req.auth!.userId, "created", "Incident reported")],
   });
+  await publishOrganizationNotification({ organizationId: req.auth!.organizationId, actorMembershipId: req.auth!.membershipId, type: "incident_created", category: "incidents", title: "New incident reported", message: incident.incidentNumber + " · " + incident.title + " · " + incident.severity, resourceType: "incident", resourceId: String(incident._id) });
   res.status(201).json({ data: { incident } });
 }));
 
@@ -143,6 +145,7 @@ incidentsRouter.post("/:incidentId/transitions", requirePermission("incidents:wr
     { new: true, runValidators: true },
   );
   if (!updated) throw new HttpError(409, "INCIDENT_CHANGED", "The incident changed while this update was being applied. Reload and try again.");
+  await publishOrganizationNotification({ organizationId: req.auth!.organizationId, actorMembershipId: req.auth!.membershipId, type: "incident_status_changed", category: "incidents", title: "Incident status updated", message: updated.incidentNumber + " · " + fromStatus.replace(/_/g, " ") + " → " + updated.status.replace(/_/g, " "), resourceType: "incident", resourceId: String(updated._id) });
   res.json({ data: { incident: updated } });
 }));
 
@@ -171,5 +174,6 @@ incidentsRouter.patch("/:incidentId/assignment", requirePermission("incidents:as
     { new: true, runValidators: true },
   );
   if (!updated) throw new HttpError(409, "INCIDENT_CHANGED", "The incident changed while this update was being applied. Reload and try again.");
+  await publishOrganizationNotification({ organizationId: req.auth!.organizationId, actorMembershipId: req.auth!.membershipId, type: "incident_status_changed", category: "incidents", title: "Incident status updated", message: updated.incidentNumber + " · " + fromStatus.replace(/_/g, " ") + " → " + updated.status.replace(/_/g, " "), resourceType: "incident", resourceId: String(updated._id) });
   res.json({ data: { incident: updated } });
 }));
