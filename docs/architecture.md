@@ -26,3 +26,8 @@ The command dashboard and incident workflow are software demonstrations. They do
 ## Geospatial command center
 
 The Milestone 05 workspace reuses the tenant-scoped incident list API and plots only user-entered latitude/longitude pairs. The browser receives the latest 100 records and applies presentation filters locally. No client-supplied organization identifier is used. This is a relative coordinate visualization without a basemap, geocoding, routing, live GPS, verified location provenance or external GIS provider; see `docs/geospatial-command-center.md` for operational limits.
+
+
+## Response coordination
+
+Milestone 06 adds organization-scoped response team and resource registries. Team and resource codes have compound unique indexes with organizationId. Team rosters are validated against active memberships in the authenticated organization; resource-team assignments resolve only to a team in that same organization. All list and mutation queries are scoped by the server-derived organization ID. The feature records operator-entered readiness and quantity metadata only; it is not dispatch, telemetry, GPS tracking or verified inventory.
