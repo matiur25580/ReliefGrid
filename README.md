@@ -4,34 +4,29 @@
 
 ReliefGrid is a multi-organization operations platform concept for coordinating incident reporting, emergency response teams, relief resources, shelters and humanitarian aid through a shared operational picture.
 
-> **Safety notice:** This repository currently contains an engineering foundation and an illustrative command-center dashboard only. It is not connected to emergency services, verified hazard feeds, dispatch networks or live GIS data. It must not be used to coordinate real emergencies.
+> **Safety notice:** This repository is an engineering demonstration. It is not connected to emergency services, verified hazard feeds, dispatch networks or live GIS data. It must not be used to coordinate real emergencies.
 
 ## Technology
-
 - Frontend: React, TypeScript, Vite and Lucide.
-- Backend: Node.js, Express, TypeScript, Zod and Pino.
-- Data: MongoDB/Mongoose; Redis reserved for future distributed workloads.
+- Backend: Node.js, Express, TypeScript, Zod, Pino and Mongoose.
+- Identity: bcrypt password hashing, short-lived JWT access tokens, rotating opaque refresh sessions and tenant-aware RBAC.
+- Data: MongoDB; Redis reserved for future caching and distributed workloads.
 - Engineering: pnpm workspaces, Docker, GitHub Actions, Vitest and Supertest.
 
-## Repository structure
-
-- `apps/api` — Express API, environment validation, security middleware and health checks.
-- `apps/web` — React command-center demonstration UI.
-- `docs` — architecture and local development guidance.
-
-## Milestone 01 scope
-
-- TypeScript monorepo foundation.
-- Validated environment configuration.
-- Express security middleware, request logging and centralized errors.
-- Liveness and readiness endpoints.
+## Milestone 01 — Foundation
+- TypeScript monorepo, environment validation, API security baseline and health endpoints.
 - Responsive command-center demonstration interface.
 - Docker Compose development dependencies and CI workflow.
 
-See [development guide](docs/development.md) and [architecture](docs/architecture.md).
+## Milestone 02 — Authentication and multi-tenancy
+- Organization registration, global user identity and tenant membership.
+- Password hashing, short-lived access tokens and rotating HttpOnly refresh cookies.
+- Server-validated tenant context, organization switching and centralized role permissions.
+- Authenticated organization summary API and permission tests.
+
+See [authentication and tenancy](docs/authentication-and-tenancy.md), [development guide](docs/development.md) and [architecture](docs/architecture.md).
 
 ## Roadmap
-
 1. Enterprise foundation.
 2. Authentication and multi-tenancy.
 3. Organization and access management.
