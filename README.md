@@ -56,6 +56,13 @@ ReliefGrid is a multi-organization operations platform concept for coordinating 
 - Append-only movement ledger, per-warehouse balances and configurable low-stock thresholds.
 - Role-protected APIs and responsive inventory operations workspace.
 
+### 08 — Shelter and evacuation management
+- Tenant-scoped shelter registry with organization-unique codes, type, location metadata and capacity.
+- Aggregate occupancy updates with capacity bounds, concurrent-update protection and append-only event history.
+- Availability states for open, full, closed and maintenance shelters.
+- Role-protected APIs and a responsive shelter operations workspace.
+- No individual evacuee records or sensitive personal/medical data are collected.
+
 ## Incident workflow
 
 reported → triaged → assigned → in_progress → resolved → closed
@@ -69,6 +76,7 @@ Permitted reassessment and cancellation transitions are documented in the incide
 - Incident lifecycle and API: docs/incident-lifecycle.md
 - Development guide: docs/development.md
 - Inventory and warehouse operations: docs/inventory-warehouse-operations.md
+- Shelter and evacuation management: docs/shelter-evacuation-management.md
 
 ## Roadmap
 
