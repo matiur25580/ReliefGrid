@@ -25,7 +25,8 @@ export function AidManagement({ onBack }: { onBack: () => void }) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
-  const [form, setForm] = useState({ title: "", description: "", area: "", address: "", priority: "normal", inventoryItemId: "", quantity: "10" });
+  const [form, setForm] = useState({ title: "", description: "", area: "", address: "", priority: "normal" });
+  const [requestLines, setRequestLines] = useState([{ inventoryItemId: "", quantity: "10" }]);
   const [distribution, setDistribution] = useState({ lineId: "", warehouseId: "", inventoryItemId: "", inventoryMovementReference: "", quantity: "1", notes: "" });
 
   const api = useCallback(async <T,>(path: string, init: RequestInit = {}): Promise<T> => {
@@ -57,6 +58,7 @@ export function AidManagement({ onBack }: { onBack: () => void }) {
   const selected = items.find(item => item._id === selectedId);
   const distributedFor = (request: AidRequest, line: AidLine) => request.distributions.filter(event => String(event.lineId) === line._id).reduce((sum, event) => sum + event.quantity, 0);
   const lineOptions = useMemo(() => selected?.lines ?? [], [selected]);
+  const canApprove = ["owner", "admin", "dispatcher"].includes(session?.organization.role ?? "");
 
   useEffect(() => {
     if (!selected) { setDistribution(value => ({ ...value, lineId: "", inventoryItemId: "" })); return; }
@@ -65,16 +67,18 @@ export function AidManagement({ onBack }: { onBack: () => void }) {
   }, [selectedId]);
 
   const createRequest = async (event: FormEvent) => {
-    event.preventDefault(); if (!form.inventoryItemId) { setError("Create or select an inventory item first."); return; }
-    const item = inventory.find(value => value._id === form.inventoryItemId);
-    if (!item) return;
+    event.preventDefault();
+    if (requestLines.length === 0 || requestLines.some(line => !line.inventoryItemId || !Number.isInteger(Number(line.quantity)) || Number(line.quantity) < 1)) { setError("Select an inventory item and valid quantity for every requested line."); return; }
+    const selectedLines = requestLines.map(line => ({ line, item: inventory.find(value => value._id === line.inventoryItemId) }));
+    if (selectedLines.some(value => !value.item)) { setError("One or more inventory items are unavailable. Refresh the page and try again."); return; }
     setBusy(true); setError(""); setNotice("");
     try {
       await api("/api/aid", { method: "POST", body: JSON.stringify({
         title: form.title, description: form.description, location: { area: form.area, address: form.address }, priority: form.priority,
-        lines: [{ itemName: item.name, category: item.category, quantity: Number(form.quantity), unit: item.unit, inventoryItemId: item._id }],
+        lines: selectedLines.map(({ line, item }) => ({ itemName: item!.name, category: item!.category, quantity: Number(line.quantity), unit: item!.unit, inventoryItemId: item!._id })),
       }) });
-      setForm({ title: "", description: "", area: "", address: "", priority: "normal", inventoryItemId: "", quantity: "10" });
+      setForm({ title: "", description: "", area: "", address: "", priority: "normal" });
+      setRequestLines([{ inventoryItemId: "", quantity: "10" }]);
       setNotice("Aid request submitted for review."); await refresh();
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to submit the aid request."); }
     finally { setBusy(false); }
@@ -121,10 +125,16 @@ export function AidManagement({ onBack }: { onBack: () => void }) {
       <div className="incident-form-grid">
         <label>Request title<input required minLength={4} maxLength={160} value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} placeholder="Emergency food supply — North District"/></label>
         <label>Area / district<input required minLength={2} maxLength={160} value={form.area} onChange={e => setForm({ ...form, area: e.target.value })} placeholder="North District"/></label>
-        <label>Inventory item<select required value={form.inventoryItemId} onChange={e => setForm({ ...form, inventoryItemId: e.target.value })}><option value="">Select catalog item</option>{availableItems.map(item => <option key={item._id} value={item._id}>{item.sku} · {item.name} ({item.unit})</option>)}</select></label>
-        <label>Quantity requested<input type="number" required min="1" max="1000000" step="1" value={form.quantity} onChange={e => setForm({ ...form, quantity: e.target.value })}/></label>
         <label>Priority<select value={form.priority} onChange={e => setForm({ ...form, priority: e.target.value })}>{["low", "normal", "high", "urgent"].map(value => <option key={value}>{value}</option>)}</select></label>
         <label>Address / location note<input maxLength={240} value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} placeholder="Optional non-personal location note"/></label>
+      </div>
+      <div className="aid-line-editor">
+        <div className="aid-line-heading"><b>Requested supply lines</b><button type="button" className="subtle-button" onClick={() => setRequestLines(lines => lines.length < 30 ? [...lines, { inventoryItemId: "", quantity: "1" }] : lines)} disabled={requestLines.length >= 30}>Add item line</button></div>
+        {requestLines.map((line, index) => <div className="incident-form-grid aid-line-row" key={index}>
+          <label>Catalog item<select required value={line.inventoryItemId} onChange={e => setRequestLines(lines => lines.map((item, i) => i === index ? { ...item, inventoryItemId: e.target.value } : item))}><option value="">Select catalog item</option>{availableItems.map(item => <option key={item._id} value={item._id}>{item.sku} · {item.name} ({item.unit})</option>)}</select></label>
+          <label>Quantity requested<input type="number" required min="1" max="1000000" step="1" value={line.quantity} onChange={e => setRequestLines(lines => lines.map((item, i) => i === index ? { ...item, quantity: e.target.value } : item))}/></label>
+          {requestLines.length > 1 && <button type="button" className="aid-remove-line" onClick={() => setRequestLines(lines => lines.filter((_, i) => i !== index))}>Remove line</button>}
+        </div>)}
       </div>
       <label className="aid-description">Operational context<textarea rows={2} maxLength={2000} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} placeholder="Describe the operational need without personal or medical details"/></label>
       <button className="primary-button" type="submit" disabled={busy || availableItems.length === 0}>{busy ? "Saving…" : "Submit aid request"}</button>
@@ -147,7 +157,7 @@ export function AidManagement({ onBack }: { onBack: () => void }) {
             {selected.lines.map(line => <div className="inventory-row" key={line._id}><div><b>{line.itemName}</b><small>{line.category} · {distributedFor(selected, line)} of {line.quantity} {line.unit} distributed</small></div><span className="inventory-state">{Math.max(0, line.quantity - distributedFor(selected, line))} remaining</span></div>)}
             {["submitted", "under_review", "approved", "partially_fulfilled"].includes(selected.status) && <div className="aid-actions">
               {selected.status === "submitted" && <button onClick={() => void transition("under_review")} disabled={busy}>Start review</button>}
-              {selected.status === "under_review" && <><button onClick={() => void transition("approved")} disabled={busy}>Approve request</button><button className="danger" onClick={() => void transition("rejected")} disabled={busy}>Reject request</button></>}
+              {selected.status === "under_review" && (canApprove ? <><button onClick={() => void transition("approved")} disabled={busy}>Approve request</button><button className="danger" onClick={() => void transition("rejected")} disabled={busy}>Reject request</button></> : <span className="access-muted">Awaiting an authorized reviewer.</span>)}
               {(selected.status === "submitted" || selected.status === "under_review" || selected.status === "approved" || selected.status === "partially_fulfilled") && <button className="muted" onClick={() => void transition("cancelled")} disabled={busy}>Cancel</button>}
             </div>}
           </article>
@@ -165,7 +175,7 @@ export function AidManagement({ onBack }: { onBack: () => void }) {
             <button className="primary-button" type="submit" disabled={busy || !warehouses.length}>Record distribution</button>
           </form>}
           {selected.distributions.length > 0 && <article className="access-card inventory-list"><div className="access-card-title"><div className="access-icon"><PackageCheck size={18}/></div><div><b>Distribution ledger</b><small>Verified against recorded inventory issue movements</small></div></div>
-            {[...selected.distributions].reverse().map(event => <div className="inventory-row" key={event.eventId}><div><b>{event.quantity} units · {typeof event.inventoryItemId === "string" ? event.inventoryItemId : event.inventoryItemId.name}</b><small>{event.inventoryMovementReference} · {new Date(event.occurredAt).toLocaleString()}</small></div><span className="inventory-state">Recorded</span></div>)}
+            {[...selected.distributions].reverse().map(event => <div className="inventory-row" key={event.eventId}><div><b>{event.quantity} units · {typeof event.inventoryItemId === "string" ? event.inventoryItemId : event.inventoryItemId.name}</b><small>{typeof event.warehouseId === "string" ? event.warehouseId : event.warehouseId.code} · {event.inventoryMovementReference} · {new Date(event.occurredAt).toLocaleString()}</small></div><span className="inventory-state">Recorded</span></div>)}
           </article>}
         </> : <article className="access-card incident-empty-detail"><ClipboardList size={26}/><b>Select an aid request</b><span>Choose a request from the register to review its workflow and distribution history.</span></article>}
       </div>
