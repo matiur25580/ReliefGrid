@@ -68,6 +68,7 @@ Permitted reassessment and cancellation transitions are documented in the incide
 - Authentication and tenancy: docs/authentication-and-tenancy.md
 - Incident lifecycle and API: docs/incident-lifecycle.md
 - Development guide: docs/development.md
+- Inventory and warehouse operations: docs/inventory-warehouse-operations.md
 
 ## Roadmap
 
