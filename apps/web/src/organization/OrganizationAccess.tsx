@@ -113,7 +113,8 @@ export function OrganizationAccess({ onBack }: { onBack: () => void }) {
         <div className="member-toolbar"><div className="member-search"><Search size={15}/><input value={search} onChange={(event) => { setPage(1); setSearch(event.target.value); }} placeholder="Search name or email"/></div><span>{total} total</span></div>
         {loading ? <p className="access-muted">Loading members…</p> : members.length === 0 ? <p className="access-empty">No members match this search.</p> : <div className="member-list">
           {members.map((member) => {
-            const isSelf = member.id === session?.organization.membershipId;
+            const currentMembershipId = session?.organizations?.find((org) => org.id === session.organization.id)?.membershipId;
+            const isSelf = member.id === currentMembershipId;
             const privilegedTarget = member.role === "owner" || member.role === "admin";
             const editable = Boolean(canManage && !isSelf && (isOwner || !privilegedTarget));
             return <div className="member-row" key={member.id}>
