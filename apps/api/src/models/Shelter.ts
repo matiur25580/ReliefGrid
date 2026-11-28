@@ -4,6 +4,7 @@ export const shelterTypes = ["community", "school", "healthcare", "temporary", "
 export const shelterStatuses = ["open", "full", "closed", "maintenance"] as const;
 
 const occupancyEventSchema = new Schema({
+  eventId: { type: String, required: true, immutable: true },
   delta: { type: Number, required: true, immutable: true },
   reason: { type: String, trim: true, maxlength: 240, default: "", immutable: true },
   actorMembershipId: { type: Schema.Types.ObjectId, ref: "Membership", required: true, immutable: true },
