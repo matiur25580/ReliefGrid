@@ -83,7 +83,7 @@ intelligenceRouter.get("/overview", requirePermission("intelligence:read"), asyn
   }).map(item => ({ sku: item.sku, name: item.name, category: item.category, reorderLevel: item.reorderLevel }));
 
   const criticalIncidents = incidentBySeverity.critical ?? 0;
-  const unassignedHighPriority = scoredIncidents.filter(item => ["high", "critical"].includes(item.severity) && !item.factors.some(factor => factor.key === "unassigned") === false).length;
+  const unassignedHighPriority = scoredIncidents.filter(item => ["high", "critical"].includes(item.severity) && item.factors.some(factor => factor.key === "unassigned")).length;
   const pendingUrgentAid = aidByPriority.urgent ?? 0;
   const recommendations = buildOperationalRecommendations({
     criticalIncidents,
