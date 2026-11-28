@@ -174,6 +174,6 @@ incidentsRouter.patch("/:incidentId/assignment", requirePermission("incidents:as
     { new: true, runValidators: true },
   );
   if (!updated) throw new HttpError(409, "INCIDENT_CHANGED", "The incident changed while this update was being applied. Reload and try again.");
-  await publishOrganizationNotification({ organizationId: req.auth!.organizationId, actorMembershipId: req.auth!.membershipId, type: "incident_status_changed", category: "incidents", title: "Incident status updated", message: updated.incidentNumber + " · " + fromStatus.replace(/_/g, " ") + " → " + updated.status.replace(/_/g, " "), resourceType: "incident", resourceId: String(updated._id) });
+  await publishOrganizationNotification({ organizationId: req.auth!.organizationId, actorMembershipId: req.auth!.membershipId, type: "incident_assigned", category: "incidents", title: targetMembershipId ? "Incident assignment changed" : "Incident unassigned", message: updated.incidentNumber + " · " + (targetMembershipId ? "A response owner was assigned" : "The response owner was cleared"), resourceType: "incident", resourceId: String(updated._id) });
   res.json({ data: { incident: updated } });
 }));
