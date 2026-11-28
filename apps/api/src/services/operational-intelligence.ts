@@ -30,7 +30,8 @@ export function scoreIncident(input: IncidentScoringInput, now = new Date()): In
   if (workflow > 0) factors.push({ key: "workflow", label: "Workflow urgency", points: workflow, explanation: "An incident in " + input.status.replace(/_/g, " ") + " state receives " + workflow + " urgency points." });
 
   const ageHours = Math.max(0, (now.getTime() - new Date(input.reportedAt).getTime()) / 3_600_000);
-  const age = ageHours >= 72 ? 18 : ageHours >= 24 ? 12 : ageHours >= 6 ? 6 : 0;
+  const isActive = !["resolved", "closed", "cancelled"].includes(input.status);
+  const age = isActive ? ageHours >= 72 ? 18 : ageHours >= 24 ? 12 : ageHours >= 6 ? 6 : 0 : 0;
   if (age > 0) factors.push({ key: "age", label: "Time awaiting resolution", points: age, explanation: "Open for " + Math.floor(ageHours) + " hours; age adds " + age + " points." });
 
   if (["medical", "fire", "flood"].includes(input.category)) {
