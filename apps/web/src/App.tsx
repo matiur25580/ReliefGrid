@@ -21,6 +21,7 @@ type View = "overview" | "map" | "incidents" | "organization";
 export default function App() {
   const { session, logout } = useAuth();
   const [view, setView] = useState<View>("overview");
+  const [incidentToOpen, setIncidentToOpen] = useState<string | undefined>();
   return <div className="shell">
     <aside className="sidebar">
       <div className="brand"><div className="brand-mark"><Crosshair size={21}/></div><div><strong>ReliefGrid</strong><span>RESPONSE NETWORK</span></div></div>
@@ -40,7 +41,7 @@ export default function App() {
     </aside>
     <main className="main">
       <header className="topbar"><div>Operations <span>/</span> {view === "overview" ? "Command overview" : view === "map" ? "Geospatial command center" : view === "incidents" ? "Incident management" : "Organization & access"}</div><div className="top-actions"><span className="live"><i/> DEMO WORKSPACE</span><Bell/><button className="logout-button" onClick={logout}>Sign out</button><div className="avatar">{session?.user.name?.slice(0, 2).toUpperCase() ?? "RG"}</div></div></header>
-      {view === "map" ? <GeospatialCommand onBack={() => setView("overview")} onOpenIncident={() => setView("incidents")}/> : view === "incidents" ? <IncidentManagement onBack={() => setView("overview")}/> : view === "organization" ? <OrganizationAccess onBack={() => setView("overview")}/> : <section className="content">
+      {view === "map" ? <GeospatialCommand onBack={() => setView("overview")} onOpenIncident={(id) => { setIncidentToOpen(id); setView("incidents"); }}/> : view === "incidents" ? <IncidentManagement initialIncidentId={incidentToOpen} onBack={() => setView("overview")}/> : view === "organization" ? <OrganizationAccess onBack={() => setView("overview")}/> : <section className="content">
         <div className="heading"><div><div className="eyebrow"><Radio size={14}/> EMERGENCY OPERATIONS CENTER</div><h1>Command overview</h1><p>Monitor incidents, coordinate response teams, and manage critical resources.</p></div><button className="date-button"><Clock3 size={16}/> Operational snapshot <ChevronDown size={14}/></button></div>
         <div className="notice"><AlertTriangle/><div><b>Demonstration environment</b><span>All dashboard indicators are illustrative and are not connected to live emergency systems.</span></div></div>
         <div className="metric-grid">{metrics.map((m) => <article className="metric" key={m.label}><div className="metric-top"><span>{m.label}</span><div className={"metric-icon " + m.tone}><m.icon size={18}/></div></div><div className="metric-value">{m.value}</div><div className="metric-delta">{m.delta}</div></article>)}</div>
