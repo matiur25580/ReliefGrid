@@ -19,7 +19,7 @@ const preferencesSchema = z.object({
 notificationsRouter.get("/preferences", requirePermission("notifications:read"), asyncHandler(async (req, res) => {
   const membership = await Membership.findOne({ _id: req.auth!.membershipId, organizationId: req.auth!.organizationId, status: "active" }).select("notificationPreferences").lean();
   if (!membership) throw new HttpError(404, "MEMBERSHIP_NOT_FOUND", "The active organization membership was not found.");
-  const preferences = membership.notificationPreferences as { inApp?: boolean; incidents?: boolean; aid?: boolean } | undefined;
+  const preferences = (membership.notificationPreferences as { inApp?: boolean; incidents?: boolean; aid?: boolean } | undefined) ?? {};
   res.json({ data: { preferences: { inApp: preferences.inApp !== false, incidents: preferences.incidents !== false, aid: preferences.aid !== false } } });
 }));
 
