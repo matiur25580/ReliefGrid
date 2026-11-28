@@ -1,0 +1,3 @@
+import mongoose from "mongoose";import {app} from "./app.js";import {env} from "./config/env.js";import {logger} from "./config/logger.js";
+async function bootstrap(){await mongoose.connect(env.MONGODB_URI,{serverSelectionTimeoutMS:5000});const server=app.listen(env.PORT,()=>logger.info({port:env.PORT},"ReliefGrid API listening"));const shutdown=async(signal:string)=>{logger.info({signal},"Shutdown requested");server.close(async()=>{await mongoose.disconnect();process.exit(0);});};process.on("SIGTERM",()=>void shutdown("SIGTERM"));process.on("SIGINT",()=>void shutdown("SIGINT"));}
+bootstrap().catch(error=>{logger.fatal({err:error},"API startup failed");process.exit(1);});

@@ -1,0 +1,12 @@
+FROM node:20-alpine
+WORKDIR /app
+RUN corepack enable
+COPY package.json pnpm-workspace.yaml ./
+COPY apps/api/package.json apps/api/package.json
+RUN pnpm install --filter @reliefgrid/api...
+COPY tsconfig.base.json ./
+COPY apps/api apps/api
+RUN pnpm --filter @reliefgrid/api build
+ENV NODE_ENV=production
+EXPOSE 4000
+CMD ["pnpm","--filter","@reliefgrid/api","start"]
