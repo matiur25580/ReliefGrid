@@ -163,7 +163,7 @@ incidentsRouter.patch("/:incidentId/assignment", requirePermission("incidents:as
   const eventType = targetMembershipId ? "assigned" : "unassigned";
   const summary = targetMembershipId ? "Incident assigned to an organization member" : "Incident assignment cleared";
   const updated = await Incident.findOneAndUpdate(
-    { _id: req.params.incidentId, organizationId: req.auth!.organizationId, assignedMembershipId: current.assignedMembershipId ?? null },
+    { _id: req.params.incidentId, organizationId: req.auth!.organizationId, status: current.status, assignedMembershipId: current.assignedMembershipId ?? null },
     {
       $set: { assignedMembershipId: targetMembershipId },
       $push: { history: historyEvent(req.auth!.userId, eventType, summary, { fromAssigneeId, toAssigneeId: targetMembershipId ?? undefined }) },
