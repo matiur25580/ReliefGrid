@@ -9,6 +9,10 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-latest
+    env:
+      NODE_ENV: test
+      JWT_ACCESS_SECRET: test-only-secret-that-is-long-enough-for-validation
+      MONGODB_URI: mongodb://localhost:27017/reliefgrid-test
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
