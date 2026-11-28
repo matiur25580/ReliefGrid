@@ -31,3 +31,10 @@ The Milestone 05 workspace reuses the tenant-scoped incident list API and plots 
 ## Response coordination
 
 Milestone 06 adds organization-scoped response team and resource registries. Team and resource codes have compound unique indexes with organizationId. Team rosters are validated against active memberships in the authenticated organization; resource-team assignments resolve only to a team in that same organization. All list and mutation queries are scoped by the server-derived organization ID. The feature records operator-entered readiness and quantity metadata only; it is not dispatch, telemetry, GPS tracking or verified inventory.
+
+
+## Inventory and warehouse operations
+
+Milestone 07 adds tenant-scoped warehouse and SKU registries. Warehouse codes and SKU values are unique within an organization. Inventory balances are stored as a warehouse-keyed map on the SKU aggregate. A stock movement updates the balance map and appends its immutable event in one MongoDB document update, so the balance and ledger entry share an atomic write boundary. Issue, negative adjustment and transfer operations include a source-balance predicate to prevent negative stock under concurrent requests. The movement API accepts only active warehouses belonging to the authenticated organization; organization and actor identifiers are derived from verified request context.
+
+The inventory API supports paginated SKU search, category filtering, warehouse listing, receipts, issues, signed adjustments and transfers. Low-stock status is a deterministic comparison of total recorded quantity against the SKU reorder threshold. It is an operator-entered inventory ledger, not verified physical stock or an integration with suppliers, procurement, deliveries or emergency services.
