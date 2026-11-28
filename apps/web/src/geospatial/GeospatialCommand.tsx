@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Activity, ArrowLeft, Compass, Crosshair, RefreshCw, Search } from "lucide-react";
+import { Activity, ArrowLeft, Compass, Crosshair, MapPin, RefreshCw, Search } from "lucide-react";
 import { useAuth } from "../auth/AuthGate";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:4000";
