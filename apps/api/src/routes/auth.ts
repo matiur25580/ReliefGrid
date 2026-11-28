@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { Router, type Request, type Response } from "express";
 import { z } from "zod";
 import { env } from "../config/env.js";
 import { authenticate } from "../middleware/authenticate.js";
@@ -14,9 +14,9 @@ const loginSchema = z.object({ email: z.string().email(), password: z.string().m
 const refreshCookie = "rg_refresh";
 const cookieOptions = () => ({ httpOnly: true, secure: env.NODE_ENV === "production", sameSite: "strict" as const, path: "/api/auth", maxAge: 30 * 24 * 60 * 60 * 1000 });
 
-const metadata = (req: Express.Request) => ({ userAgent: req.get("user-agent")?.slice(0, 500), ipAddress: req.ip });
-const setSessionCookie = (res: Express.Response, token: string) => res.cookie(refreshCookie, token, cookieOptions());
-const clearSessionCookie = (res: Express.Response) => res.clearCookie(refreshCookie, { httpOnly: true, secure: env.NODE_ENV === "production", sameSite: "strict", path: "/api/auth" });
+const metadata = (req: Request) => ({ userAgent: req.get("user-agent")?.slice(0, 500), ipAddress: req.ip });
+const setSessionCookie = (res: Response, token: string) => res.cookie(refreshCookie, token, cookieOptions());
+const clearSessionCookie = (res: Response) => res.clearCookie(refreshCookie, { httpOnly: true, secure: env.NODE_ENV === "production", sameSite: "strict", path: "/api/auth" });
 const publicSession = ({ refreshToken: _refreshToken, ...session }: Awaited<ReturnType<typeof login>>) => session;
 
 authRouter.post("/register", asyncHandler(async (req, res) => {
