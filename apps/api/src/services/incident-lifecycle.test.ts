@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assertIncidentTransition, incidentTransitions } from "./incident-lifecycle.js";
+import { assertAssignmentAllowed, assertAssignmentBeforeDispatch, assertIncidentTransition, incidentTransitions } from "./incident-lifecycle.js";
 
 describe("incident lifecycle transitions", () => {
   it("allows the documented forward workflow", () => {
