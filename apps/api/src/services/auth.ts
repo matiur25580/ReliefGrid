@@ -17,16 +17,15 @@ export type SessionContext = { userId: string; organizationId: string; membershi
 export type TokenPair = { accessToken: string; refreshToken: string; expiresIn: number; user: { id: string; name: string; email: string }; organization: { id: string; name: string; slug: string; role: MembershipRole } };
 
 export const issueSession = async (context: SessionContext, metadata: { userAgent?: string; ipAddress?: string } = {}): Promise<TokenPair> => {
+  const organization = await Organization.findOne({ _id: context.organizationId, status: "active" }).select("name slug");
+  if (!organization) throw new HttpError(401, "ORGANIZATION_UNAVAILABLE", "The selected organization is unavailable.");
   const accessToken = jwt.sign({ sub: context.userId, org: context.organizationId, membership: context.membershipId, typ: "access" }, env.JWT_ACCESS_SECRET, { expiresIn: ACCESS_TTL_SECONDS });
   const refreshToken = randomBytes(48).toString("base64url");
-  const tokenHash = hashToken(refreshToken);
   await RefreshSession.create({
     userId: context.userId, organizationId: context.organizationId, membershipId: context.membershipId,
-    tokenHash, expiresAt: new Date(Date.now() + REFRESH_TTL_MS),
+    tokenHash: hashToken(refreshToken), expiresAt: new Date(Date.now() + REFRESH_TTL_MS),
     userAgent: metadata.userAgent, ipAddress: metadata.ipAddress,
   });
-  const organization = await Organization.findById(context.organizationId).select("name slug");
-  if (!organization) throw new HttpError(401, "ORGANIZATION_UNAVAILABLE", "The selected organization is unavailable.");
   return {
     accessToken, refreshToken, expiresIn: ACCESS_TTL_SECONDS,
     user: { id: context.userId, name: context.name, email: context.email },
@@ -48,11 +47,13 @@ export const registerOrganization = async (input: { name: string; email: string;
     const user = await User.create({ name: input.name.trim(), email, passwordHash });
     userId = String(user._id);
     const membership = await Membership.create({ userId, organizationId, role: "owner", status: "active" });
-    return await issueSession({ userId, organizationId, membershipId: String(membership._id), role: membership.role, name: user.name, email: user.email }, metadata);
+    return await issueSession({ userId, organizationId, membershipId: String(membership._id), role: membership.role as MembershipRole, name: user.name, email: user.email }, metadata);
   } catch (error) {
     if (userId) await User.findByIdAndDelete(userId);
     if (organizationId) await Organization.findByIdAndDelete(organizationId);
-    if ((error as { code?: number }).code === 11000) throw new HttpError(409, "ORGANIZATION_SLUG_TAKEN", "That organization name is already in use. Choose a more specific name.");
+    const duplicate = error as { code?: number; keyPattern?: Record<string, number> };
+    if (duplicate.code === 11000 && duplicate.keyPattern?.email) throw new HttpError(409, "EMAIL_ALREADY_REGISTERED", "An account with this email already exists.");
+    if (duplicate.code === 11000) throw new HttpError(409, "ORGANIZATION_SLUG_TAKEN", "That organization name is already in use. Choose a more specific name.");
     throw error;
   }
 };
@@ -67,7 +68,7 @@ export const login = async (input: { email: string; password: string; organizati
   if (!membership) throw new HttpError(403, "NO_ORGANIZATION_ACCESS", "This account does not have active access to that organization.");
   user.lastLoginAt = new Date();
   await user.save();
-  return issueSession({ userId: String(user._id), organizationId: String(organization._id), membershipId: String(membership._id), role: membership.role, name: user.name, email: user.email }, metadata);
+  return issueSession({ userId: String(user._id), organizationId: String(organization._id), membershipId: String(membership._id), role: membership.role as MembershipRole, name: user.name, email: user.email }, metadata);
 };
 
 export const rotateRefreshToken = async (token: string, metadata: { userAgent?: string; ipAddress?: string }) => {
@@ -84,13 +85,20 @@ export const rotateRefreshToken = async (token: string, metadata: { userAgent?: 
     Membership.findOne({ _id: session.membershipId, userId: session.userId, organizationId: session.organizationId, status: "active" }),
   ]);
   if (!user || !organization || !membership) {
-    session.revokedAt = new Date(); await session.save();
+    await RefreshSession.updateOne({ _id: session._id, revokedAt: { $exists: false } }, { $set: { revokedAt: new Date() } });
     throw new HttpError(401, "SESSION_NO_LONGER_VALID", "Your organization access is no longer active.");
   }
-  const next = await issueSession({ userId: String(user._id), organizationId: String(organization._id), membershipId: String(membership._id), role: membership.role, name: user.name, email: user.email }, metadata);
-  session.revokedAt = new Date();
-  session.replacedByTokenHash = hashToken(next.refreshToken);
-  await session.save();
+  const next = await issueSession({ userId: String(user._id), organizationId: String(organization._id), membershipId: String(membership._id), role: membership.role as MembershipRole, name: user.name, email: user.email }, metadata);
+  const rotated = await RefreshSession.findOneAndUpdate(
+    { _id: session._id, revokedAt: { $exists: false }, replacedByTokenHash: { $exists: false } },
+    { $set: { revokedAt: new Date(), replacedByTokenHash: hashToken(next.refreshToken) } },
+    { new: true },
+  );
+  if (!rotated) {
+    await revokeRefreshToken(next.refreshToken);
+    await RefreshSession.updateMany({ userId: session.userId, revokedAt: { $exists: false } }, { $set: { revokedAt: new Date() } });
+    throw new HttpError(401, "REFRESH_TOKEN_REUSE", "A concurrent refresh was detected. All sessions have been revoked; please sign in again.");
+  }
   return next;
 };
 
