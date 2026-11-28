@@ -38,3 +38,9 @@ Milestone 07 adds tenant-scoped warehouse and SKU registries. Warehouse codes an
 The inventory API supports paginated SKU search, category filtering, warehouse listing, receipts, issues, signed adjustments and transfers. Low-stock status is a deterministic comparison of total recorded quantity against the SKU reorder threshold. Owner, admin, dispatcher and field coordinator can manage inventory; analyst and viewer roles are read-only.
 
 The inventory ledger is operator-maintained, not verified physical stock. It does not connect to suppliers, procurement, deliveries, barcode scanners or emergency services. The embedded movement array is appropriate for this demonstration; a high-volume production deployment should archive or partition ledger events and add reconciliation and retention controls.
+
+## Shelter and evacuation operations
+
+Milestone 08 adds a tenant-scoped shelter registry with organization-unique shelter codes, capacity and aggregate occupancy. Shelter records retain location descriptions and optional coordinate pairs, but do not contain individual evacuee identities or medical data. Occupancy changes append an immutable actor/timestamp event in the same document update as the new count. A compare-and-set predicate protects against stale concurrent updates; counts are bounded between zero and capacity. Arrivals are accepted only for open shelters, and full/open transitions are derived from capacity. Closed and maintenance states remain operator-controlled.
+
+The API derives organization and actor membership identifiers from verified authentication context. Owner, admin, dispatcher and field coordinator can manage shelters; analyst and viewer are read-only. The feature is an operator-maintained demonstration ledger, not a live shelter availability feed, evacuation routing system or emergency-service integration.
