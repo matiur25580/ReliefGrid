@@ -39,17 +39,22 @@ ReliefGrid is a multi-organization operations platform concept for coordinating 
 - Append-only incident history embedded atomically with each domain change.
 - Responsive incident operations workspace and lifecycle tests.
 
+### 05 — Geospatial command center
+- Tenant-scoped coordinate exploration using authenticated incident records and user-entered coordinate pairs.
+- Severity, status and text filters, coordinate coverage metrics and incident drill-through.
+- Relative coordinate visualization only; no live GIS, basemap, routing or geocoding.
+
 ### 06 — Response team and resource coordination
 - Tenant-scoped response team registry with organization-unique codes, capability, readiness state and active-member validation.
 - Tenant-scoped resource register with unique asset codes, type, quantity, location and availability state.
 - Role-protected APIs and organization-bound membership/team validation.
 - Responsive operator-maintained response coordination workspace.
 
-### 05 — Geospatial command center
-- Tenant-scoped coordinate exploration using the authenticated incident register.
-- Relative latitude/longitude plotting for records with user-entered coordinate pairs.
-- Severity, status and text filters; coordinate coverage counts; incident drill-through.
-- Responsive map workspace with explicit no-basemap / no-live-GIS limitations..
+### 07 — Resource inventory and warehouse operations
+- Tenant-scoped warehouse directory and SKU catalog with organization-unique codes.
+- Atomic stock receipt, issue, adjustment and inter-warehouse transfer operations.
+- Append-only movement ledger, per-warehouse balances and configurable low-stock thresholds.
+- Role-protected APIs and responsive inventory operations workspace.
 
 ## Incident workflow
 
