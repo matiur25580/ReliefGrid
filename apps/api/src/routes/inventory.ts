@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { isValidObjectId } from "mongoose";
+import { isValidObjectId, Types } from "mongoose";
 import { z } from "zod";
 import { authenticate } from "../middleware/authenticate.js";
 import { InventoryItem, inventoryCategories } from "../models/InventoryItem.js";
@@ -72,7 +72,7 @@ inventoryRouter.get("/items", requirePermission("inventory:read"), asyncHandler(
     InventoryItem.find(filter).sort({ updatedAt: -1 }).skip((page - 1) * limit).limit(limit).lean(),
     InventoryItem.countDocuments(filter),
   ]);
-  res.json({ data: { items: items.map(item => ({ ...item, totalQuantity: totalFor(item.balances as Record<string, number>), lowStock: totalFor(item.balances as Record<string, number>) <= item.reorderLevel })), page, limit, total, pages: Math.ceil(total / limit) } });
+  res.json({ data: { items: items.map(item => ({ ...item, totalQuantity: totalFor(item.balances as Record<string, number>), lowStock: item.reorderLevel > 0 && totalFor(item.balances as Record<string, number>) <= item.reorderLevel })), page, limit, total, pages: Math.ceil(total / limit) } });
 }));
 
 inventoryRouter.post("/items", requirePermission("inventory:write"), asyncHandler(async (req, res) => {
@@ -122,11 +122,11 @@ inventoryRouter.post("/items/:itemId/movements", requirePermission("inventory:wr
   const movement = {
     type: input.type,
     quantity,
-    fromWarehouseId: input.type === "receipt" ? null : fromWarehouseId,
-    toWarehouseId: input.type === "issue" ? null : toWarehouseId,
+    fromWarehouseId: input.type === "receipt" ? null : new Types.ObjectId(fromWarehouseId!),
+    toWarehouseId: input.type === "issue" ? null : new Types.ObjectId(toWarehouseId!),
     reference: input.reference,
     notes: input.notes,
-    actorMembershipId: req.auth!.membershipId,
+    actorMembershipId: new Types.ObjectId(req.auth!.membershipId),
     occurredAt: new Date(),
   };
   const balanceUpdates: Record<string, unknown> = {};
