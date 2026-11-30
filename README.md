@@ -79,6 +79,14 @@ ReliefGrid is a multi-organization operations platform concept for coordinating 
 - Polling-based inbox refresh every 15 seconds with links back to the related incident or aid request.
 - Strict tenant and recipient filters on every read / write; no email, push or WebSocket delivery is claimed.
 
+### 12 — Offline-aware field operations
+- Browser-local incident drafts scoped to the authenticated organization and membership.
+- Explicit queue review and user-triggered sync after connectivity returns; no background dispatch is claimed.
+- Stable idempotency keys and organization-scoped server reservations prevent duplicate incident creation on retries.
+- Payload fingerprint checks reject accidental reuse of a key for changed content.
+- Per-draft queued, syncing, synced and needs-attention states with visible retry/error feedback.
+- Local storage limitations and privacy boundaries are documented; no beneficiary or medical information is collected.
+
 ### 11 — Explainable prioritization and operational intelligence
 - Deterministic, versioned incident priority scoring with factor-by-factor explanations for severity, workflow state, age, category and assignment coverage.
 - Organization-scoped operational overview for incident severity/status, pending aid, shelter utilization, response resource readiness and low-stock inventory.
@@ -103,6 +111,7 @@ Permitted reassessment and cancellation transitions are documented in the incide
 - Humanitarian aid workflows: docs/humanitarian-aid-workflows.md
 - Collaboration and notifications: docs/collaboration-notifications.md
 - Operational intelligence and scoring: docs/operational-intelligence.md
+- Offline-aware field operations: docs/offline-field-operations.md
 
 ## Roadmap
 

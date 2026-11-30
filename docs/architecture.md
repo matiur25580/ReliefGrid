@@ -74,3 +74,12 @@ Operational recommendations are generated from explicit rules: active critical i
 For bounded response size, the prioritized incident list and pending aid list are capped at 500 each, while inventory and response-resource detail checks are capped at 1,000 and shelter detail checks at 500. Aggregate counts and shelter capacity totals are computed over the full organization dataset. The API returns coverage metadata so clients can distinguish full aggregates from bounded detail lists. A high-volume production deployment should move prioritization to indexed aggregation/materialized summaries and define freshness/retention SLAs.
 
 The React intelligence workspace shows scores, factor explanations, operational recommendations, resource/shelter posture and low-stock items. Access is read-only for all organization roles. The dashboard is decision support for the demonstration platform and must not be used as a real emergency command or dispatch authority.
+
+
+## Offline-aware field operations
+
+Milestone 12 adds browser-local incident drafts for field operators working through intermittent connectivity. Drafts are stored in localStorage under a key scoped to the authenticated organization and membership, and the form captures only the existing incident schema operational fields. The queue is device-local; it is not shared across browsers or devices and can be cleared by browser storage policies.
+
+Synchronization is explicit and requires an authenticated online session. Each draft carries a stable client-generated idempotency key. The API reserves that key under the server-derived organization ID with a unique compound index and stores a canonical SHA-256 fingerprint of the validated payload. A completed retry returns the original incident rather than creating a duplicate; reuse of the same key with changed content or a still-processing request returns a conflict. Reservation records are retained as a retry guard and are not automatically expired.
+
+The interface exposes queued, syncing, synced and needs-attention states. Network/server failures remain queued for retry; validation and conflict responses require operator review. No background synchronization, cross-device replication, encrypted-at-rest guarantee, service-worker cache, or live dispatch integration is claimed. Local drafts may be lost if browser storage is cleared. Do not store beneficiary identity, contact details or medical information. This remains demonstration software, not an emergency communications channel.
