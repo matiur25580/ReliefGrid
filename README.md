@@ -71,6 +71,14 @@ ReliefGrid is a multi-organization operations platform concept for coordinating 
 - Responsive aid request register, review controls and distribution workspace.
 - Aggregate operational data only; no beneficiary identities or sensitive personal records.
 
+### 10 — Realtime collaboration and notifications
+- Persistent, organization-scoped in-app inbox addressed to active memberships; the actor does not receive a duplicate of their own event.
+- Notifications for incident creation, assignment and lifecycle changes, plus aid request submission, review and distribution.
+- Per-membership preferences for the in-app master switch and incident / aid update categories.
+- Unread counts, individual read state and mark-all-read controls.
+- Polling-based inbox refresh every 15 seconds with links back to the related incident or aid request.
+- Strict tenant and recipient filters on every read / write; no email, push or WebSocket delivery is claimed.
+
 ## Incident workflow
 
 reported → triaged → assigned → in_progress → resolved → closed
@@ -86,6 +94,7 @@ Permitted reassessment and cancellation transitions are documented in the incide
 - Inventory and warehouse operations: docs/inventory-warehouse-operations.md
 - Shelter and evacuation management: docs/shelter-evacuation-management.md
 - Humanitarian aid workflows: docs/humanitarian-aid-workflows.md
+- Collaboration and notifications: docs/collaboration-notifications.md
 
 ## Roadmap
 

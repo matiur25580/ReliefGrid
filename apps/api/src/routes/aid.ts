@@ -10,6 +10,7 @@ import { Warehouse } from "../models/Warehouse.js";
 import { requirePermission } from "../security/permissions.js";
 import { calculateAidStatus, calculateRemainingQuantity, canTransitionAidRequest } from "../services/aid-workflow.js";
 import { asyncHandler, HttpError } from "../utils/http.js";
+import { publishOrganizationNotification } from "../services/notifications.js";
 
 export const aidRouter = Router();
 aidRouter.use(authenticate);
@@ -102,6 +103,7 @@ aidRouter.post("/", requirePermission("aid:write"), asyncHandler(async (req, res
     requestedByMembershipId: req.auth!.membershipId,
     history: [{ eventId: randomUUID(), fromStatus: null, toStatus: "submitted", note: "Aid request submitted", actorMembershipId: req.auth!.membershipId, occurredAt: now }],
   });
+  await publishOrganizationNotification({ organizationId, actorMembershipId: req.auth!.membershipId, type: "aid_request_submitted", category: "aid", title: "New aid request submitted", message: request.requestNumber + " · " + request.title + " · " + request.priority, resourceType: "aid_request", resourceId: String(request._id) });
   res.status(201).json({ data: { request } });
 }));
 
@@ -137,6 +139,7 @@ aidRouter.post("/:requestId/transitions", requirePermission("aid:write"), asyncH
     { new: true, runValidators: true },
   );
   if (!updated) throw new HttpError(409, "AID_REQUEST_CHANGED", "The aid request changed while this transition was being applied. Reload and try again.");
+  await publishOrganizationNotification({ organizationId: req.auth!.organizationId, actorMembershipId: req.auth!.membershipId, type: "aid_request_reviewed", category: "aid", title: "Aid request status updated", message: updated.requestNumber + " · " + fromStatus.replace(/_/g, " ") + " → " + toStatus.replace(/_/g, " "), resourceType: "aid_request", resourceId: String(updated._id) });
   res.json({ data: { request: updated } });
 }));
 
@@ -215,6 +218,7 @@ aidRouter.post("/:requestId/distributions", requirePermission("aid:distribute"),
     throw error;
   }
   if (!updated) throw new HttpError(409, "AID_REQUEST_CHANGED", "The request changed while this distribution was being recorded. Refresh and retry.");
+  await publishOrganizationNotification({ organizationId, actorMembershipId: req.auth!.membershipId, type: "aid_distribution_recorded", category: "aid", title: "Aid distribution recorded", message: updated.requestNumber + " · " + parsed.data.quantity + " " + line.unit + " · " + updated.status.replace(/_/g, " "), resourceType: "aid_request", resourceId: String(updated._id) });
   res.status(201).json({ data: { request: updated, distribution: event } });
 }));
 
