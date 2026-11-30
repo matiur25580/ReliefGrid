@@ -79,6 +79,13 @@ ReliefGrid is a multi-organization operations platform concept for coordinating 
 - Polling-based inbox refresh every 15 seconds with links back to the related incident or aid request.
 - Strict tenant and recipient filters on every read / write; no email, push or WebSocket delivery is claimed.
 
+### 11 — Explainable prioritization and operational intelligence
+- Deterministic, versioned incident priority scoring with factor-by-factor explanations for severity, workflow state, age, category and assignment coverage.
+- Organization-scoped operational overview for incident severity/status, pending aid, shelter utilization, response resource readiness and low-stock inventory.
+- Rule-based operational review recommendations with explicit evidence and suggested next actions.
+- Read-only intelligence permission for all organization roles; tenant context is derived from authenticated membership.
+- Coverage limits and decision-support disclaimers are included; no predictive AI, external hazard feeds or automated dispatch are claimed.
+
 ## Incident workflow
 
 reported → triaged → assigned → in_progress → resolved → closed
@@ -95,6 +102,7 @@ Permitted reassessment and cancellation transitions are documented in the incide
 - Shelter and evacuation management: docs/shelter-evacuation-management.md
 - Humanitarian aid workflows: docs/humanitarian-aid-workflows.md
 - Collaboration and notifications: docs/collaboration-notifications.md
+- Operational intelligence and scoring: docs/operational-intelligence.md
 
 ## Roadmap
 

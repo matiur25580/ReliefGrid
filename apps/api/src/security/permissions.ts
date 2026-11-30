@@ -11,16 +11,18 @@ export type Permission =
   | "shelters:read" | "shelters:write"
   | "aid:read" | "aid:write" | "aid:approve" | "aid:distribute"
   | "audit:read"
-  | "notifications:read" | "notifications:manage";
+  | "notifications:read" | "notifications:manage"
+  | "intelligence:read";
 
 const notificationPermissions: Permission[] = ["notifications:read", "notifications:manage"];
+const intelligencePermissions: Permission[] = ["intelligence:read"];
 const rolePermissions: Record<MembershipRole, Permission[]> = {
-  owner: ["organization:read", "organization:manage", "members:read", "members:manage", "incidents:read", "incidents:write", "incidents:assign", "resources:read", "resources:write", "inventory:read", "inventory:write", "shelters:read", "shelters:write", "aid:read", "aid:write", "aid:approve", "aid:distribute", "audit:read", ...notificationPermissions],
-  admin: ["organization:read", "organization:manage", "members:read", "members:manage", "incidents:read", "incidents:write", "incidents:assign", "resources:read", "resources:write", "inventory:read", "inventory:write", "shelters:read", "shelters:write", "aid:read", "aid:write", "aid:approve", "aid:distribute", "audit:read", ...notificationPermissions],
-  dispatcher: ["organization:read", "members:read", "incidents:read", "incidents:write", "incidents:assign", "resources:read", "resources:write", "inventory:read", "inventory:write", "shelters:read", "shelters:write", "aid:read", "aid:write", "aid:approve", "aid:distribute", ...notificationPermissions],
-  field_coordinator: ["organization:read", "incidents:read", "incidents:write", "resources:read", "resources:write", "inventory:read", "inventory:write", "shelters:read", "shelters:write", "aid:read", "aid:write", "aid:distribute", ...notificationPermissions],
-  analyst: ["organization:read", "members:read", "incidents:read", "resources:read", "inventory:read", "shelters:read", "aid:read", "audit:read", ...notificationPermissions],
-  viewer: ["organization:read", "incidents:read", "resources:read", "inventory:read", "shelters:read", "aid:read", ...notificationPermissions],
+  owner: ["organization:read", "organization:manage", "members:read", "members:manage", "incidents:read", "incidents:write", "incidents:assign", "resources:read", "resources:write", "inventory:read", "inventory:write", "shelters:read", "shelters:write", "aid:read", "aid:write", "aid:approve", "aid:distribute", "audit:read", ...notificationPermissions, ...intelligencePermissions],
+  admin: ["organization:read", "organization:manage", "members:read", "members:manage", "incidents:read", "incidents:write", "incidents:assign", "resources:read", "resources:write", "inventory:read", "inventory:write", "shelters:read", "shelters:write", "aid:read", "aid:write", "aid:approve", "aid:distribute", "audit:read", ...notificationPermissions, ...intelligencePermissions],
+  dispatcher: ["organization:read", "members:read", "incidents:read", "incidents:write", "incidents:assign", "resources:read", "resources:write", "inventory:read", "inventory:write", "shelters:read", "shelters:write", "aid:read", "aid:write", "aid:approve", "aid:distribute", ...notificationPermissions, ...intelligencePermissions],
+  field_coordinator: ["organization:read", "incidents:read", "incidents:write", "resources:read", "resources:write", "inventory:read", "inventory:write", "shelters:read", "shelters:write", "aid:read", "aid:write", "aid:distribute", ...notificationPermissions, ...intelligencePermissions],
+  analyst: ["organization:read", "members:read", "incidents:read", "resources:read", "inventory:read", "shelters:read", "aid:read", "audit:read", ...notificationPermissions, ...intelligencePermissions],
+  viewer: ["organization:read", "incidents:read", "resources:read", "inventory:read", "shelters:read", "aid:read", ...notificationPermissions, ...intelligencePermissions],
 };
 
 export const hasPermission = (role: MembershipRole, permission: Permission) => rolePermissions[role].includes(permission);

@@ -9,6 +9,7 @@ import { InventoryManagement } from "./inventory/InventoryManagement";
 import { ShelterManagement } from "./shelters/ShelterManagement";
 import { AidManagement } from "./aid/AidManagement";
 import { NotificationCenter } from "./notifications/NotificationCenter";
+import { IntelligenceDashboard } from "./intelligence/IntelligenceDashboard";
 
 const metrics = [
   { label: "Active incidents", value: "24", delta: "+6 today", icon: Siren, tone: "red" },
@@ -22,7 +23,7 @@ const demoIncidents = [
   { id: "INC-2046", title: "Community shelter capacity", area: "East District · Ward 12", severity: "Moderate", status: "Under review", time: "07:56" },
 ];
 
-type View = "overview" | "map" | "incidents" | "organization" | "coordination" | "inventory" | "shelters" | "aid";
+type View = "overview" | "map" | "incidents" | "organization" | "coordination" | "inventory" | "shelters" | "aid" | "intelligence";
 export default function App() {
   const { session, logout } = useAuth();
   const [view, setView] = useState<View>("overview");
@@ -40,14 +41,15 @@ export default function App() {
         <a href="#inventory" className={view === "inventory" ? "active" : ""} onClick={(e) => { e.preventDefault(); setView("inventory"); }}><Warehouse/>Inventory & warehouses</a>
         <a href="#shelters" className={view === "shelters" ? "active" : ""} onClick={(e) => { e.preventDefault(); setView("shelters"); }}><Activity/>Shelters & evacuation</a>
         <a href="#aid" className={view === "aid" ? "active" : ""} onClick={(e) => { e.preventDefault(); setView("aid"); }}><Boxes/>Humanitarian aid</a>
+        <a href="#intelligence" className={view === "intelligence" ? "active" : ""} onClick={(e) => { e.preventDefault(); setView("intelligence"); }}><Activity/>Prioritization & intelligence</a>
       </nav>
       <p className="nav-label">MANAGEMENT</p>
       <nav><a href="#organization-access" className={view === "organization" ? "active" : ""} onClick={(e) => { e.preventDefault(); setView("organization"); }}><Building2/>Organization & access</a><a href="#audit" onClick={(e) => e.preventDefault()}><ShieldCheck/>Governance & audit</a></nav>
       <div className="sidebar-bottom"><div className="secure"><ShieldCheck/><div><b>Secure workspace</b><small>Access protected</small></div></div><div className="profile"><div className="avatar">{session?.user.name?.slice(0, 2).toUpperCase() ?? "RG"}</div><div><b>{session?.user.name ?? "Team member"}</b><small>{session?.organization.role ?? "Member"}</small></div></div></div>
     </aside>
     <main className="main">
-      <header className="topbar"><div>Operations <span>/</span> {view === "overview" ? "Command overview" : view === "map" ? "Geospatial command center" : view === "incidents" ? "Incident management" : view === "coordination" ? "Response coordination" : view === "inventory" ? "Inventory & warehouses" : view === "shelters" ? "Shelters & evacuation" : view === "aid" ? "Humanitarian aid" : "Organization & access"}</div><div className="top-actions"><span className="live"><i/> DEMO WORKSPACE</span><NotificationCenter accessToken={session?.accessToken ?? ""} onNavigate={(resourceType) => setView(resourceType === "incident" ? "incidents" : "aid")}/><button className="logout-button" onClick={logout}>Sign out</button><div className="avatar">{session?.user.name?.slice(0, 2).toUpperCase() ?? "RG"}</div></div></header>
-      {view === "map" ? <GeospatialCommand onBack={() => setView("overview")} onOpenIncident={(id) => { setIncidentToOpen(id); setView("incidents"); }}/> : view === "incidents" ? <IncidentManagement initialIncidentId={incidentToOpen} onBack={() => setView("overview")}/> : view === "organization" ? <OrganizationAccess onBack={() => setView("overview")}/> : view === "coordination" ? <ResponseCoordination onBack={() => setView("overview")}/> : view === "inventory" ? <InventoryManagement onBack={() => setView("overview")}/> : view === "shelters" ? <ShelterManagement onBack={() => setView("overview")}/> : view === "aid" ? <AidManagement onBack={() => setView("overview")}/> : <section className="content">
+      <header className="topbar"><div>Operations <span>/</span> {view === "overview" ? "Command overview" : view === "map" ? "Geospatial command center" : view === "incidents" ? "Incident management" : view === "coordination" ? "Response coordination" : view === "inventory" ? "Inventory & warehouses" : view === "shelters" ? "Shelters & evacuation" : view === "aid" ? "Humanitarian aid" : view === "intelligence" ? "Prioritization & intelligence" : "Organization & access"}</div><div className="top-actions"><span className="live"><i/> DEMO WORKSPACE</span><NotificationCenter accessToken={session?.accessToken ?? ""} onNavigate={(resourceType) => setView(resourceType === "incident" ? "incidents" : "aid")}/><button className="logout-button" onClick={logout}>Sign out</button><div className="avatar">{session?.user.name?.slice(0, 2).toUpperCase() ?? "RG"}</div></div></header>
+      {view === "map" ? <GeospatialCommand onBack={() => setView("overview")} onOpenIncident={(id) => { setIncidentToOpen(id); setView("incidents"); }}/> : view === "incidents" ? <IncidentManagement initialIncidentId={incidentToOpen} onBack={() => setView("overview")}/> : view === "organization" ? <OrganizationAccess onBack={() => setView("overview")}/> : view === "coordination" ? <ResponseCoordination onBack={() => setView("overview")}/> : view === "inventory" ? <InventoryManagement onBack={() => setView("overview")}/> : view === "shelters" ? <ShelterManagement onBack={() => setView("overview")}/> : view === "aid" ? <AidManagement onBack={() => setView("overview")}/> : view === "intelligence" ? <IntelligenceDashboard onBack={() => setView("overview")} onOpenIncidents={() => setView("incidents")}/> : <section className="content">
         <div className="heading"><div><div className="eyebrow"><Radio size={14}/> EMERGENCY OPERATIONS CENTER</div><h1>Command overview</h1><p>Monitor incidents, coordinate response teams, and manage critical resources.</p></div><button className="date-button"><Clock3 size={16}/> Operational snapshot <ChevronDown size={14}/></button></div>
         <div className="notice"><AlertTriangle/><div><b>Demonstration environment</b><span>All dashboard indicators are illustrative and are not connected to live emergency systems.</span></div></div>
         <div className="metric-grid">{metrics.map((m) => <article className="metric" key={m.label}><div className="metric-top"><span>{m.label}</span><div className={"metric-icon " + m.tone}><m.icon size={18}/></div></div><div className="metric-value">{m.value}</div><div className="metric-delta">{m.delta}</div></article>)}</div>
