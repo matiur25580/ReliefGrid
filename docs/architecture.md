@@ -44,3 +44,11 @@ The inventory ledger is operator-maintained, not verified physical stock. It doe
 Milestone 08 adds a tenant-scoped shelter registry with organization-unique shelter codes, capacity and aggregate occupancy. Shelter records retain location descriptions and optional coordinate pairs, but do not contain individual evacuee identities or medical data. Occupancy changes append an immutable actor/timestamp event in the same document update as the new count. A compare-and-set predicate protects against stale concurrent updates; counts are bounded between zero and capacity. Arrivals are accepted only for open shelters, and full/open transitions are derived from capacity. Closed and maintenance states remain operator-controlled.
 
 The API derives organization and actor membership identifiers from verified authentication context. Owner, admin, dispatcher and field coordinator can manage shelters; analyst and viewer are read-only. The feature is an operator-maintained demonstration ledger, not a live shelter availability feed, evacuation routing system or emergency-service integration.
+
+## Humanitarian aid workflows
+
+Milestone 09 adds an organization-scoped aid request register. Requests contain an operational title, location, priority and catalog-linked item quantities; they may optionally reference an incident in the same tenant. The workflow enforces submitted → under review → approved/rejected, then approved → partially fulfilled → fulfilled. Status changes and distribution events record the acting membership and timestamp. Optimistic version checks prevent concurrent updates from silently overwriting each other.
+
+A distribution is recorded only after a matching stock issue exists in the tenant's inventory ledger for the same item, active warehouse, exact quantity and movement reference. A unique organization-scoped index prevents one inventory movement reference from being claimed by multiple aid requests. The aid ledger does not itself decrement stock; the stock issue is the inventory source of truth and must be posted first. It does not prove physical handover or beneficiary receipt.
+
+The feature stores aggregate operational details only. Do not enter beneficiary names, phone numbers, identity documents or medical information. It is demonstration software and is not connected to real relief agencies or dispatch systems.
